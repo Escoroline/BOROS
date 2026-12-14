@@ -1,5 +1,5 @@
 // BOROS - guarda la pantalla para que abra rápido y funcione como aplicación
-const V = "boros-v1";
+const V = "boros-v2";
 const BASE = ["/", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (e) => {

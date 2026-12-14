@@ -1,9 +1,17 @@
 const fs = require("fs");
+const path = require("path");
 const readline = require("readline");
-const animales = JSON.parse(fs.readFileSync("animales.json", "utf8"));
+
+const RUTA_ANIMALES = path.join(__dirname, "datos", "animales.json");
+fs.mkdirSync(path.dirname(RUTA_ANIMALES), { recursive: true });
+if (!fs.existsSync(RUTA_ANIMALES)) {
+  fs.writeFileSync(RUTA_ANIMALES, "[]", "utf8");
+}
+
+const animales = JSON.parse(fs.readFileSync(RUTA_ANIMALES, "utf8"));
 
 function agregarAnimal(animal) {
-  const existe = animales.some((a) => a.numero === animal.numero);
+  const existe = animales.some((a) => Number(a.numero) === Number(animal.numero));
 
   if (existe) {
     console.log(`Error: ya existe un animal con el número ${animal.numero}. No se guardó.`);
@@ -11,12 +19,12 @@ function agregarAnimal(animal) {
   }
 
   animales.push(animal);
-  fs.writeFileSync("animales.json", JSON.stringify(animales, null, 2));
+  fs.writeFileSync(RUTA_ANIMALES, JSON.stringify(animales, null, 2));
   console.log(`Animal guardado: ${animal.nombre}`);
 }
 
 function buscarAnimal(numero) {
-  const animal = animales.find((a) => a.numero === numero);
+  const animal = animales.find((a) => Number(a.numero) === Number(numero));
 
   if (!animal) {
     console.log(`No existe ningún animal con el número ${numero}.`);
@@ -65,7 +73,7 @@ async function registrarDesdeTerminal() {
     console.log("Error: el número debe ser un entero mayor que 0. No se guardó.");
     return;
   }
-  if (animales.some((a) => a.numero === numero)) {
+  if (animales.some((a) => Number(a.numero) === numero)) {
     console.log(`Error: ya existe un animal con el número ${numero}. No se guardó.`);
     return;
   }

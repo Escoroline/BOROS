@@ -29,7 +29,16 @@ function guardar(nombre, datos) {
   fs.writeFileSync(path.join(DATOS, nombre + ".json"), JSON.stringify(datos, null, 2));
 }
 const COLS = ["leche", "salud", "reproduccion", "potreros", "alimentacion", "compras", "ventas", "personas", "liquidaciones"];
-const animales = () => leer("animales").map((a) => ({ ...a, estado: a.estado || "Vivo" }));
+// Los animales se identifican solo por chapeta. Los datos viejos (número, nombre...) se conservan en el archivo, pero ya no se usan.
+const animales = () => leer("animales").map((a) => ({
+  ...a,
+  chapeta: String(a.chapeta != null ? a.chapeta : a.numero != null ? a.numero : ""),
+  genero: a.genero || a.sexo || "",
+  peso: a.peso || "",
+  compra: a.compra || "",
+  estado: a.estado || "Vivo",
+}));
+const vistaAnimal = (a) => ({ chapeta: a.chapeta, genero: a.genero, peso: a.peso, compra: a.compra, estado: a.estado });
 
 function responder(res, codigo, objeto) {
   res.writeHead(codigo, { "Content-Type": "application/json; charset=utf-8" });
@@ -43,13 +52,23 @@ function cuerpo(req) {
   });
 }
 
+async function fetchConTimeout(url, opciones, ms = 30000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    return await fetch(url, { ...opciones, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const SISTEMA = "Eres BOROS, el asistente de una finca ganadera en Colombia. Responde en español, claro y breve. " +
-  "Usa solo los datos que te doy; si falta información, dilo. Todavía no puedes modificar datos: " +
+  "Los animales no tienen nombre: se identifican por su chapeta. Usa solo los datos que te doy; si falta información, dilo. Todavía no puedes modificar datos: " +
   "si te piden un cambio, explica qué cambio harías y que lo haga el usuario desde el menú.";
 
 async function chat(mensajes) {
   const lista = Array.isArray(mensajes)
-    ? mensajes.filter((m) => m && typeof m.content === "string" && (m.role === "user" || m.role === "assistant")).slice(-20)
+    ? mensajes.filter((m) => m && typeof m.content === "string" && (m.role === "user" || m.role === "assistant")).slice(-8)
     : [];
   if (!lista.length) return "No recibí ninguna pregunta.";
   const todos = animales();
@@ -60,52 +79,68 @@ async function chat(mensajes) {
     const q = lista[lista.length - 1].content.toLowerCase();
     const v = todos.filter((a) => a.estado === "Vivo");
     if (/cu[aá]nt/.test(q)) {
-      return `Tienes ${v.length} animales vivos: ${v.filter((a) => a.proposito === "Leche").length} de leche y ${v.filter((a) => a.proposito === "Crecimiento").length} de crecimiento.`;
+      return `Tienes ${v.length} animales vivos: ${v.filter((a) => a.genero === "Hembra").length} hembras y ${v.filter((a) => a.genero === "Macho").length} machos.`;
     }
     return "Aún no tengo conectada mi inteligencia completa. Crea el archivo .env con tu clave (GEMINI_API_KEY o ANTHROPIC_API_KEY) para que pueda analizar y responder cualquier pregunta. Por ahora solo respondo cuántos animales hay.";
   }
 
+  const registrosRecientes = Object.fromEntries(
+    COLS.filter((c) => c !== "personas").map((c) => [c, leer(c).slice(-15)])
+  );
+  const lotesRecientes = leer("lotes").slice(-10);
+
   if (gem) {
-    // Gemini (plan gratis). No se envían los datos de "personas" (teléfonos) por privacidad.
-    const modelo = process.env.GEMINI_MODELO || "gemini-3.8-flash";
-    const base = process.env.GEMINI_BASE || "https://generativelanguage.googleapis.com/v1beta";
-    const ctx = "ANIMALES:\n" + JSON.stringify(todos) + "\nLOTES PESADOS:\n" + JSON.stringify(leer("lotes")) +
-      "\nREGISTROS POR MODULO:\n" + JSON.stringify(Object.fromEntries(COLS.filter((c) => c !== "personas").map((c) => [c, leer(c)])));
+    // Gemini. No se envían los datos de "personas" (teléfonos) por privacidad.
+const modelo = process.env.GEMINI_MODELO || "gemini-3.8-flash";
+const base = process.env.GEMINI_BASE || "https://generativelanguage.googleapis.com/v1beta";
+const ctx = "ANIMALES:\n" + JSON.stringify(todos.map(vistaAnimal)) + "\nLOTES RECIENTES:\n" + JSON.stringify(lotesRecientes) +
+  "\nREGISTROS RECIENTES POR MODULO:\n" + JSON.stringify(registrosRecientes);
     try {
-      const r = await fetch(`${base}/models/${modelo}:generateContent`, {
+      const r = await fetchConTimeout(`${base}/models/${modelo}:generateContent`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-goog-api-key": gem },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: SISTEMA + "\n\n" + ctx }] },
           contents: lista.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+          generationConfig: { maxOutputTokens: 600 },
         }),
       });
       const j = await r.json();
-      if (!r.ok) return "Gemini respondió con un error: " + ((j.error && j.error.message) || r.status);
+      if (!r.ok) {
+        console.error("Error Gemini:", j);
+        return "Gemini respondió con un error: " + ((j.error && j.error.message) || r.status);
+      }
       const partes = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
       return partes.map((p) => p.text || "").join("\n").trim() || "Gemini no devolvió texto. Intenta de nuevo.";
     } catch (e) {
+      console.error("Fallo conexión Gemini:", e.message);
+      if (e.name === "AbortError") return "La consulta tardó demasiado (más de 15s). Intenta de nuevo.";
       return "No pude conectarme a internet para consultar Gemini.";
     }
   }
 
-  const contexto = "ANIMALES:\n" + JSON.stringify(todos) + "\nPESAJES DE LOTE:\n" + JSON.stringify(leer("lotes")) +
-    "\nREGISTROS POR MODULO:\n" + JSON.stringify(Object.fromEntries(COLS.map((c) => [c, leer(c)])));
+  const contexto = "ANIMALES:\n" + JSON.stringify(todos.map(vistaAnimal)) + "\nPESAJES DE LOTE RECIENTES:\n" + JSON.stringify(lotesRecientes) +
+    "\nREGISTROS RECIENTES POR MODULO:\n" + JSON.stringify(registrosRecientes);
   try {
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
+    const r = await fetchConTimeout("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
       body: JSON.stringify({
-        model: process.env.BOROS_MODELO || "claude-sonnet-5-5",
-        max_tokens: 1000,
+        model: process.env.BOROS_MODELO || "claude-sonnet-4-5",
+        max_tokens: 600,
         system: SISTEMA + "\n\n" + contexto,
         messages: lista,
       }),
     });
     const j = await r.json();
-    if (!r.ok) return "El servicio de IA respondió con un error: " + ((j.error && j.error.message) || r.status);
+    if (!r.ok) {
+      console.error("Error Anthropic:", j);
+      return "El servicio de IA respondió con un error: " + ((j.error && j.error.message) || r.status);
+    }
     return j.content.filter((b) => b.type === "text").map((b) => b.text).join("\n");
   } catch (e) {
+    console.error("Fallo conexión Anthropic:", e.message);
+    if (e.name === "AbortError") return "La consulta tardó demasiado (más de 15s). Intenta de nuevo.";
     return "No pude conectarme a internet para consultar la IA.";
   }
 }
@@ -116,22 +151,20 @@ async function api(req, res, url) {
   const id = partes[2];
 
   if (recurso === "animales") {
-    if (req.method === "GET") return responder(res, 200, animales());
+    if (req.method === "GET") return responder(res, 200, animales().map(vistaAnimal));
 
     if (req.method === "POST") {
       const d = await cuerpo(req);
       const lista = animales();
-      const numero = Number(d.numero);
-      if (!Number.isInteger(numero) || numero <= 0) return responder(res, 400, { error: "El número debe ser un entero mayor que 0." });
-      if (lista.some((a) => a.numero === numero)) return responder(res, 400, { error: `Ya existe un animal con el número ${numero}.` });
-      const nombre = String(d.nombre || "").trim();
-      const raza = String(d.raza || "").trim();
-      if (!nombre) return responder(res, 400, { error: "El nombre no puede estar vacío." });
-      if (!raza) return responder(res, 400, { error: "La raza no puede estar vacía." });
-      if (!["Hembra", "Macho"].includes(d.sexo)) return responder(res, 400, { error: "Sexo no válido." });
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(d.nacimiento || "")) return responder(res, 400, { error: "La fecha de nacimiento no es válida." });
-      if (!["Leche", "Crecimiento"].includes(d.proposito)) return responder(res, 400, { error: "Propósito no válido." });
-      const animal = { numero, nombre, raza, sexo: d.sexo, nacimiento: d.nacimiento, proposito: d.proposito, estado: "Vivo" };
+      const chapeta = String(d.chapeta == null ? "" : d.chapeta).trim();
+      if (!chapeta || chapeta.length > 30 || /[\/\\]/.test(chapeta)) return responder(res, 400, { error: "Escribe una chapeta válida (sin barras)." });
+      if (lista.some((x) => x.chapeta.toLowerCase() === chapeta.toLowerCase())) return responder(res, 400, { error: `Ya existe un animal con la chapeta ${chapeta}.` });
+      if (!["Hembra", "Macho"].includes(d.genero)) return responder(res, 400, { error: "Elige el género." });
+      const peso = String(d.peso == null ? "" : d.peso).trim().replace(",", ".");
+      if (peso !== "" && !(Number(peso) > 0)) return responder(res, 400, { error: "El peso debe ser un número mayor que 0." });
+      const compra = String(d.compra || "").trim();
+      if (compra !== "" && !/^\d{4}-\d{2}-\d{2}$/.test(compra)) return responder(res, 400, { error: "La fecha de compra no es válida." });
+      const animal = { chapeta, genero: d.genero, peso, compra, estado: "Vivo" };
       lista.push(animal);
       guardar("animales", lista);
       return responder(res, 201, animal);
@@ -140,14 +173,19 @@ async function api(req, res, url) {
     if (req.method === "PUT" && id) {
       const d = await cuerpo(req);
       const lista = animales();
-      const a = lista.find((x) => x.numero === Number(id));
+      const a = lista.find((x) => x.chapeta.toLowerCase() === id.toLowerCase());
       if (!a) return responder(res, 404, { error: "No existe ese animal." });
       if (d.estado !== undefined) {
         if (!["Vivo", "Vendido", "Muerto"].includes(d.estado)) return responder(res, 400, { error: "Estado no válido." });
         a.estado = d.estado;
       }
+      if (d.peso !== undefined) {
+        const p = String(d.peso).trim().replace(",", ".");
+        if (p !== "" && !(Number(p) > 0)) return responder(res, 400, { error: "El peso debe ser un número mayor que 0." });
+        a.peso = p;
+      }
       guardar("animales", lista);
-      return responder(res, 200, a);
+      return responder(res, 200, vistaAnimal(a));
     }
   }
 
@@ -180,7 +218,7 @@ async function api(req, res, url) {
       }
       if (col === "ventas" && reg.animal) {
         const an = animales();
-        const a = an.find((x) => x.numero === Number(reg.animal));
+        const a = an.find((x) => x.chapeta.toLowerCase() === String(reg.animal).toLowerCase());
         if (!a) return responder(res, 400, { error: `No existe el animal ${reg.animal}.` });
         a.estado = "Vendido";
         guardar("animales", an);
@@ -233,6 +271,8 @@ const TIPOS = {
   ".png": "image/png", ".svg": "image/svg+xml", ".ico": "image/x-icon",
 };
 
+const PORT = process.env.PORT || 3000;
+
 http.createServer(async (req, res) => {
   try {
     const url = decodeURIComponent(req.url.split("?")[0]);
@@ -245,6 +285,7 @@ http.createServer(async (req, res) => {
     res.writeHead(200, { "Content-Type": TIPOS[path.extname(archivo)] || "application/octet-stream" });
     fs.createReadStream(archivo).pipe(res);
   } catch (e) {
+    console.error("Error interno servidor:", e);
     responder(res, 500, { error: "Error interno." });
   }
-}).listen(3000, () => console.log("BOROS listo. Abre http://localhost:3000 en tu navegador."));
+}).listen(PORT, "0.0.0.0", () => console.log(`BOROS listo en http://localhost:${PORT}`));
