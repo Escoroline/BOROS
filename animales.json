@@ -1,0 +1,50 @@
+[
+  {
+    "numero": 1,
+    "nombre": "Lucero",
+    "raza": "Brahman",
+    "sexo": "Hembra",
+    "nacimiento": "2022-03-15",
+    "proposito": "Crecimiento"
+  },
+  {
+    "numero": 2,
+    "nombre": "Trueno",
+    "raza": "Cebú",
+    "sexo": "Macho",
+    "nacimiento": "2021-08-02",
+    "proposito": "Crecimiento"
+  },
+  {
+    "numero": 3,
+    "nombre": "Estrella",
+    "raza": "Holstein",
+    "sexo": "Hembra",
+    "nacimiento": "2023-01-20",
+    "proposito": "Leche"
+  },
+  {
+    "numero": 4,
+    "nombre": "Relámpago",
+    "raza": "Cebú",
+    "sexo": "Macho",
+    "nacimiento": "2024-05-10",
+    "proposito": "Crecimiento"
+  },
+  {
+    "numero": 5,
+    "nombre": "Luna",
+    "raza": "Jersey",
+    "sexo": "Hembra",
+    "nacimiento": "2024-09-01",
+    "proposito": "Leche"
+  },
+  {
+    "numero": 6,
+    "nombre": "Aurora",
+    "raza": "gyr",
+    "sexo": "Hembra",
+    "nacimiento": "2025-02-14",
+    "proposito": "Leche"
+  }
+]

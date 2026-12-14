@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>BOROS</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",sans-serif;background:#fff;color:#111;height:100vh;display:flex;flex-direction:column}
+header{background:#111;color:#fff;display:flex;align-items:center;gap:14px;padding:12px 16px;letter-spacing:.2em;font-weight:700}
+header button{background:none;border:0;color:#fff;font-size:1.7rem;cursor:pointer;padding:0;line-height:1}
+#dr{position:fixed;top:0;left:-300px;width:280px;height:100%;background:#fff;border-right:2px solid #111;transition:left .25s;z-index:20;overflow:auto;padding:14px 0}
+#dr.o{left:0}
+#dr h3{margin:4px 18px 12px;letter-spacing:.2em}
+#dr a{display:block;padding:11px 18px;cursor:pointer;border-left:4px solid transparent}
+#dr a:hover,#dr a.on{background:#efefef;border-left-color:#111}
+#dr small{color:#888;margin-left:6px}
+#ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10}
+#ov.o{display:block}
+#vista{flex:1;overflow:auto;padding:18px;width:100%;max-width:1000px;margin:0 auto}
+h2{margin:0 0 14px}
+button.k,button.g{border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer;border:2px solid #111}
+button.k{background:#111;color:#fff}
+button.g{background:#fff;color:#111}
+input,select{padding:8px;border:1px solid #999;border-radius:6px;font:inherit;background:#fff;color:#111;max-width:100%}
+.bar2{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.bar2 input{flex:1;min-width:180px}
+.w{overflow-x:auto;border:2px solid #111;border-radius:10px;margin-bottom:14px}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th{background:#111;color:#fff;text-align:left;padding:9px;font-size:.85rem}
+td{padding:6px 8px;border-top:1px solid #ddd}
+td input{width:100%;border-color:transparent}
+td input:focus{border-color:#111}
+tfoot td{background:#efefef;font-weight:700}
+.cj{border:2px solid #111;border-radius:10px;padding:14px;margin-bottom:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.cj label{font-size:.8rem;color:#555;display:block;margin-bottom:3px}
+.cj input,.cj select{width:100%}
+.er{color:#b00020;font-weight:600;margin:6px 0}
+.tt{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.tt div{border:2px solid #111;border-radius:10px;padding:10px;text-align:center;font-size:.8rem;color:#555}
+.tt b{display:block;font-size:1.4rem;color:#111}
+#chat{display:none;flex-direction:column;background:#fff}
+#msgs{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:85%;padding:10px 14px;border-radius:14px;white-space:pre-wrap}
+.m.u{align-self:flex-end;background:#111;color:#fff}
+.m.b{align-self:flex-start;background:#efefef}
+.cb{display:flex;gap:8px;padding:12px;border-top:2px solid #111;align-items:center}
+.cb input[type=text]{flex:1}
+.cb label{font-size:.8rem;white-space:nowrap}
+body.home #chat{display:flex;flex:1;width:100%;max-width:760px;margin:0 auto}
+body.home #vista{display:none}
+body.home #fab{display:none}
+body:not(.home) #chat.o{display:flex;position:fixed;right:12px;bottom:72px;width:min(400px,calc(100% - 24px));height:65vh;border:2px solid #111;border-radius:14px;z-index:5;overflow:hidden}
+#fab{position:fixed;right:14px;bottom:14px;background:#111;color:#fff;border:0;border-radius:99px;padding:14px 20px;font:inherit;font-weight:700;cursor:pointer;z-index:6;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+</style>
+</head>
+<body class="home">
+<header><button id="mb" title="Menú">&#9776;</button><span>BOROS</span></header>
+<nav id="dr"></nav><div id="ov"></div>
+<main id="vista"></main>
+<section id="chat">
+ <div id="msgs"></div>
+ <div class="cb">
+  <input type="text" id="ci" placeholder="Escríbele a BOROS...">
+  <button class="g" id="mic" title="Hablar">🎤</button>
+  <button class="k" id="env">Enviar</button>
+  <label><input type="checkbox" id="vz"> Voz</label>
+ </div>
+</section>
+<button id="fab">💬 BOROS</button>
+
+<script>
+var $ = function (i) { return document.getElementById(i); };
+function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
+function nf(x) { return x.toLocaleString("es-CO", { maximumFractionDigits: 1 }); }
+async function api(u, m, b) {
+  var r = await fetch(u, { method: m || "GET", headers: { "Content-Type": "application/json" }, body: b ? JSON.stringify(b) : undefined });
+  var j = await r.json();
+  if (!r.ok) throw new Error(j.error || "Error");
+  return j;
+}
+function csv(nombre, filas) {
+  var t = "\ufeff" + filas.map(function (r) {
+    return r.map(function (c) { return '"' + String(c == null ? "" : c).replace(/"/g, '""') + '"'; }).join(";");
+  }).join("\r\n");
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([t], { type: "text/csv" }));
+  a.download = nombre + ".csv";
+  a.click();
+}
+
+/* ---------- MENÚ ---------- */
+var MENU = [["inicio", "💬 Conversar con BOROS", 1], ["animales", "Animales", 1], ["pesajes", "Pesajes de lote", 1],
+  ["leche", "Producción de leche", 1], ["salud", "Salud", 1], ["reproduccion", "Reproducción", 1], ["potreros", "Potreros", 1],
+  ["alimentacion", "Alimentación", 1], ["compras", "Compras", 1], ["ventas", "Ventas", 1], ["personas", "Personas y dueños", 1],
+  ["historial", "Historial y reportes", 1]];
+$("dr").innerHTML = "<h3>BOROS</h3>" + MENU.map(function (m) {
+  return '<a data-v="' + m[0] + '">' + m[1] + (m[2] ? "" : "<small>pronto</small>") + "</a>";
+}).join("");
+function menu(abrir) { $("dr").classList.toggle("o", abrir); $("ov").classList.toggle("o", abrir); }
+$("mb").onclick = function () { menu(true); };
+$("ov").onclick = function () { menu(false); };
+$("dr").onclick = function (e) { var v = e.target.closest("a"); if (v) ir(v.getAttribute("data-v")); };
+
+var VISTAS = {};
+function ir(v) {
+  menu(false);
+  $("chat").classList.remove("o");
+  document.body.classList.toggle("home", v === "inicio");
+  Array.prototype.forEach.call($("dr").querySelectorAll("a"), function (a) { a.classList.toggle("on", a.getAttribute("data-v") === v); });
+  if (v === "inicio") return;
+  if (VISTAS[v]) return VISTAS[v]();
+  var nombre = MENU.filter(function (m) { return m[0] === v; })[0][1];
+  $("vista").innerHTML = "<h2>" + nombre + "</h2><p>Este módulo viene pronto. Mientras tanto, puedes pedirle ayuda a BOROS con el botón de abajo.</p>";
+}
+
+/* ---------- ANIMALES ---------- */
+var LA = [];
+VISTAS.animales = async function () {
+  $("vista").innerHTML = "<p>Cargando...</p>";
+  LA = await api("/api/animales");
+  $("vista").innerHTML = '<h2>Animales</h2><div class="bar2"><input id="bq" placeholder="Buscar por número, nombre o raza">' +
+    '<button class="k" id="bn">+ Nuevo animal</button><button class="g" id="bc">Descargar CSV</button></div>' +
+    '<div id="fa"></div><div class="tt"><div><b id="tv">0</b>vivos</div><div><b id="tl">0</b>de leche</div><div><b id="tg">0</b>de crecimiento</div></div>' +
+    '<div class="w"><table><thead><tr><th>N°</th><th>Nombre</th><th>Raza</th><th>Sexo</th><th>Propósito</th><th>Nacimiento</th><th>Estado</th></tr></thead><tbody id="ta"></tbody></table></div>';
+  $("bq").oninput = pintarA;
+  $("bn").onclick = formA;
+  $("bc").onclick = function () {
+    csv("animales", [["Número", "Nombre", "Raza", "Sexo", "Propósito", "Nacimiento", "Estado"]].concat(LA.map(function (a) {
+      return [a.numero, a.nombre, a.raza, a.sexo, a.proposito, a.nacimiento, a.estado];
+    })));
+  };
+  pintarA();
+};
+function pintarA() {
+  var q = $("bq").value.toLowerCase();
+  var l = LA.filter(function (a) { return (a.numero + " " + a.nombre + " " + a.raza).toLowerCase().indexOf(q) > -1; });
+  $("ta").innerHTML = l.map(function (a) {
+    var s = ["Vivo", "Vendido", "Muerto"].map(function (e) { return "<option" + (e === a.estado ? " selected" : "") + ">" + e + "</option>"; }).join("");
+    return "<tr><td>" + a.numero + "</td><td>" + esc(a.nombre) + "</td><td>" + esc(a.raza) + "</td><td>" + a.sexo + "</td><td>" + a.proposito +
+      "</td><td>" + a.nacimiento + '</td><td><select data-n="' + a.numero + '">' + s + "</select></td></tr>";
+  }).join("") || '<tr><td colspan="7">No hay animales.</td></tr>';
+  var v = LA.filter(function (a) { return a.estado === "Vivo"; });
+  $("tv").textContent = v.length;
+  $("tl").textContent = v.filter(function (a) { return a.proposito === "Leche"; }).length;
+  $("tg").textContent = v.filter(function (a) { return a.proposito === "Crecimiento"; }).length;
+  Array.prototype.forEach.call($("ta").querySelectorAll("select"), function (s) {
+    s.onchange = async function () {
+      try { await api("/api/animales/" + s.getAttribute("data-n"), "PUT", { estado: s.value }); VISTAS.animales(); }
+      catch (e) { alert(e.message); }
+    };
+  });
+}
+function formA() {
+  var sig = LA.reduce(function (m, a) { return Math.max(m, a.numero); }, 0) + 1;
+  $("fa").innerHTML = '<div class="cj"><div><label>Número</label><input id="fn" type="number" value="' + sig + '"></div>' +
+    '<div><label>Nombre</label><input id="fo"></div><div><label>Raza</label><input id="fr"></div>' +
+    '<div><label>Sexo</label><select id="fs"><option>Hembra</option><option>Macho</option></select></div>' +
+    '<div><label>Nacimiento</label><input id="ff" type="date"></div>' +
+    '<div><label>Propósito</label><select id="fp"><option>Leche</option><option>Crecimiento</option></select></div>' +
+    '<div><label>&nbsp;</label><button class="k" id="fg">Guardar animal</button></div></div><div class="er" id="fe"></div>';
+  $("fg").onclick = async function () {
+    try {
+      await api("/api/animales", "POST", { numero: $("fn").value, nombre: $("fo").value, raza: $("fr").value, sexo: $("fs").value, nacimiento: $("ff").value, proposito: $("fp").value });
+      VISTAS.animales();
+    } catch (e) { $("fe").textContent = e.message; }
+  };
+}
+
+/* ---------- PESAJES DE LOTE ---------- */
+var W = { lote: "", chapeta: "", fecha: "", filas: [] };
+function filasNuevas() { for (var i = 0; i < 10; i++) W.filas.push({ c: "", n: "", p: "", d: "" }); }
+VISTAS.pesajes = async function () {
+  if (!W.filas.length) filasNuevas();
+  var gs = [];
+  try { gs = await api("/api/pesajes"); } catch (e) {}
+  $("vista").innerHTML = '<h2>Pesajes de lote</h2><div class="cj"><div><label>Lote</label><input id="wl" value="' + esc(W.lote) + '"></div>' +
+    '<div><label>Chapeta (color)</label><input id="wc" value="' + esc(W.chapeta) + '"></div><div><label>Fecha</label><input id="wf" type="date" value="' + esc(W.fecha) + '"></div></div>' +
+    '<div class="w"><table><thead><tr><th>No.</th><th>Chapeta</th><th>Nombre</th><th>Peso (kg)</th><th>Dueño / Observaciones</th></tr></thead><tbody id="wt"></tbody>' +
+    '<tfoot><tr><td colspan="3">TOTAL</td><td id="wsum">0</td><td></td></tr></tfoot></table></div>' +
+    '<div class="bar2"><button class="g" id="wg">+ Generar 10 casillas</button><button class="k" id="ws">Guardar lote</button><button class="g" id="wx">Descargar CSV</button></div><div class="er" id="we"></div>' +
+    '<div class="tt"><div><b id="wn">0</b>animales</div><div><b id="wp">0</b>peso total (kg)</div><div><b id="wa">0</b>promedio (kg)</div></div>' +
+    '<h3>Por dueño</h3><div class="w"><table style="min-width:0"><thead><tr><th>Dueño</th><th>Cantidad</th><th>Peso total</th><th>Promedio</th></tr></thead><tbody id="wo"></tbody></table></div>' +
+    '<h3>Lotes guardados</h3><div class="w"><table style="min-width:0"><thead><tr><th>Lote</th><th>Fecha</th><th>Chapeta</th><th>Animales</th><th>Peso total</th></tr></thead><tbody>' +
+    (gs.map(function (g) { return "<tr><td>" + esc(g.lote) + "</td><td>" + esc(g.fecha) + "</td><td>" + esc(g.chapeta) + "</td><td>" + g.filas.length + "</td><td>" + nf(g.total) + " kg</td></tr>"; }).join("") || '<tr><td colspan="5">Aún no hay lotes guardados.</td></tr>') +
+    "</tbody></table></div>";
+  ["l", "c", "f"].forEach(function (k) {
+    var map = { l: "lote", c: "chapeta", f: "fecha" };
+    $("w" + k).oninput = function () { W[map[k]] = this.value; };
+  });
+  $("wg").onclick = function () { filasNuevas(); pintarW(); };
+  $("wx").onclick = function () {
+    csv("pesaje-" + (W.lote || "lote"), [["No.", "Chapeta", "Nombre", "Peso (kg)", "Dueño"]].concat(W.filas.filter(function (f) { return Number(f.p) > 0; }).map(function (f, i) { return [i + 1, f.c, f.n, f.p, f.d]; })));
+  };
+  $("ws").onclick = async function () {
+    try {
+      await api("/api/pesajes", "POST", W);
+      W = { lote: "", chapeta: "", fecha: "", filas: [] };
+      VISTAS.pesajes();
+    } catch (e) { $("we").textContent = e.message; }
+  };
+  pintarW();
+};
+function pintarW() {
+  $("wt").innerHTML = W.filas.map(function (r, i) {
+    return "<tr><td>" + (i + 1) + "</td>" + ["c", "n", "p", "d"].map(function (k) {
+      return '<td><input data-i="' + i + '" data-k="' + k + '" value="' + esc(r[k]) + '"' + (k === "p" ? ' inputmode="decimal"' : "") + "></td>";
+    }).join("") + "</tr>";
+  }).join("");
+  $("wt").oninput = function (e) {
+    var i = e.target.getAttribute("data-i");
+    if (i === null) return;
+    W.filas[i][e.target.getAttribute("data-k")] = e.target.value;
+    calcW();
+  };
+  calcW();
+}
+function calcW() {
+  var G = {}, n = 0, s = 0;
+  W.filas.forEach(function (r) {
+    var p = parseFloat(String(r.p).replace(",", "."));
+    if (!(p > 0)) return;
+    var d = r.d.trim() || "Sin dueño";
+    G[d] = G[d] || { n: 0, s: 0 };
+    G[d].n++; G[d].s += p; n++; s += p;
+  });
+  $("wn").textContent = n; $("wp").textContent = nf(s); $("wsum").textContent = nf(s); $("wa").textContent = n ? nf(s / n) : 0;
+  $("wo").innerHTML = Object.keys(G).map(function (k) {
+    return "<tr><td>" + esc(k) + "</td><td>" + G[k].n + "</td><td>" + nf(G[k].s) + " kg</td><td>" + nf(G[k].s / G[k].n) + " kg</td></tr>";
+  }).join("") || '<tr><td colspan="4">Sin datos todavía</td></tr>';
+}
+
+/* ---------- MÓDULOS GENERALES (misma estructura, distintos campos) ---------- */
+var MODS = {
+  leche: { t: "Producción de leche", sum: "litros", c: [["fecha", "Fecha", "date"], ["animal", "Vaca (N°)", "number"], ["turno", "Turno", ["Mañana", "Tarde"]], ["litros", "Litros", "number"], ["obs", "Observaciones"]] },
+  salud: { t: "Salud", sum: "costo", c: [["fecha", "Fecha", "date"], ["animal", "Animal (N°)", "number"], ["tipo", "Tipo", ["Vacuna", "Desparasitación", "Tratamiento", "Revisión"]], ["producto", "Producto / diagnóstico"], ["dosis", "Dosis"], ["proxima", "Próxima fecha", "date"], ["costo", "Costo", "number"], ["obs", "Observaciones"]] },
+  reproduccion: { t: "Reproducción", c: [["fecha", "Fecha", "date"], ["animal", "Hembra (N°)", "number"], ["evento", "Evento", ["Celo", "Monta", "Inseminación", "Preñez confirmada", "Parto", "Aborto"]], ["toro", "Toro / pajilla"], ["cria", "Cría (N°, sexo, peso)"], ["obs", "Observaciones"]] },
+  potreros: { t: "Potreros", c: [["nombre", "Potrero"], ["area", "Área (ha)", "number"], ["pasto", "Pasto"], ["animales", "Animales (N°, separados por coma)"], ["fecha", "Fecha de ingreso", "date"], ["obs", "Observaciones"]] },
+  alimentacion: { t: "Alimentación", sum: "costo", c: [["fecha", "Fecha", "date"], ["grupo", "Grupo / lote"], ["alimento", "Alimento"], ["cantidad", "Cantidad (kg)", "number"], ["costo", "Costo", "number"], ["obs", "Observaciones"]] },
+  compras: { t: "Compras", sum: "valor", c: [["fecha", "Fecha", "date"], ["concepto", "Concepto", ["Animales", "Alimento", "Droguería", "Insumos", "Otro"]], ["detalle", "Detalle"], ["proveedor", "Proveedor"], ["cantidad", "Cantidad", "number"], ["valor", "Valor total", "number"]] },
+  ventas: { t: "Ventas", sum: "valor", c: [["fecha", "Fecha", "date"], ["tipo", "Tipo", ["Animal", "Leche", "Otro"]], ["animal", "Animal (N°, si aplica)", "number"], ["comprador", "Comprador"], ["peso", "Peso (kg)", "number"], ["valor", "Valor total", "number"]] },
+  personas: { t: "Personas y dueños", c: [["nombre", "Nombre"], ["rol", "Rol", ["Dueño", "Empleado", "Proveedor", "Comprador", "Veterinario"]], ["telefono", "Teléfono"], ["obs", "Observaciones"]] }
+};
+function sumar(L, k) { return L.reduce(function (s, r) { return s + (Number(r[k]) || 0); }, 0); }
+function crearModulo(k) {
+  var M = MODS[k];
+  VISTAS[k] = async function () {
+    var L = await api("/api/r/" + k);
+    $("vista").innerHTML = "<h2>" + M.t + '</h2><div class="bar2"><input id="gq" placeholder="Buscar"><button class="k" id="gn">+ Nuevo registro</button><button class="g" id="gc">Descargar CSV</button></div><div id="gf"></div>' +
+      '<div class="tt"><div><b>' + L.length + "</b>registros</div>" + (M.sum ? "<div><b>" + nf(sumar(L, M.sum)) + "</b>total (" + M.sum + ")</div>" : "<div></div>") + "<div></div></div>" +
+      '<div class="w"><table><thead><tr>' + M.c.map(function (c) { return "<th>" + c[1] + "</th>"; }).join("") + "<th></th></tr></thead><tbody id=\"gt\"></tbody></table></div>";
+    function pintar() {
+      var q = $("gq").value.toLowerCase();
+      $("gt").innerHTML = L.filter(function (r) { return JSON.stringify(r).toLowerCase().indexOf(q) > -1; }).reverse().map(function (r) {
+        return "<tr>" + M.c.map(function (c) { return "<td>" + esc(r[c[0]]) + "</td>"; }).join("") + '<td><button class="g" data-d="' + r.id + '">Borrar</button></td></tr>';
+      }).join("") || '<tr><td colspan="' + (M.c.length + 1) + '">Sin registros todavía.</td></tr>';
+    }
+    pintar();
+    $("gq").oninput = pintar;
+    $("gt").onclick = async function (e) {
+      var id = e.target.getAttribute("data-d"); if (!id) return;
+      if (e.target.dataset.s) { await api("/api/r/" + k + "/" + id, "DELETE"); VISTAS[k](); }
+      else { e.target.dataset.s = 1; e.target.textContent = "¿Seguro?"; }
+    };
+    $("gc").onclick = function () {
+      csv(k, [M.c.map(function (c) { return c[1]; })].concat(L.map(function (r) { return M.c.map(function (c) { return r[c[0]]; }); })));
+    };
+    $("gn").onclick = function () {
+      var hoy = new Date().toISOString().slice(0, 10);
+      $("gf").innerHTML = '<div class="cj">' + M.c.map(function (c) {
+        var campo = Array.isArray(c[2])
+          ? "<select id=\"g_" + c[0] + "\">" + c[2].map(function (o) { return "<option>" + o + "</option>"; }).join("") + "</select>"
+          : '<input id="g_' + c[0] + '" type="' + (c[2] || "text") + '"' + (c[2] === "date" && c[0] === "fecha" ? ' value="' + hoy + '"' : "") + ">";
+        return "<div><label>" + c[1] + "</label>" + campo + "</div>";
+      }).join("") + '<div><label>&nbsp;</label><button class="k" id="gs">Guardar</button></div></div><div class="er" id="ge"></div>';
+      $("gs").onclick = async function () {
+        var d = {};
+        M.c.forEach(function (c) { d[c[0]] = $("g_" + c[0]).value; });
+        try { await api("/api/r/" + k, "POST", d); VISTAS[k](); } catch (e) { $("ge").textContent = e.message; }
+      };
+    };
+  };
+}
+Object.keys(MODS).forEach(crearModulo);
+
+VISTAS.historial = async function () {
+  var resumen = "", ev = [];
+  for (var k in MODS) {
+    var M = MODS[k], L = await api("/api/r/" + k);
+    resumen += "<tr><td>" + M.t + "</td><td>" + L.length + "</td><td>" + (M.sum ? nf(sumar(L, M.sum)) + " (" + M.sum + ")" : "—") + "</td></tr>";
+    L.forEach(function (r) { ev.push([r.fecha || "", M.t, M.c.slice(0, 4).map(function (c) { return r[c[0]]; }).filter(Boolean).join(" · ")]); });
+  }
+  ev.sort(function (a, b) { return a[0] < b[0] ? 1 : -1; });
+  $("vista").innerHTML = '<h2>Historial y reportes</h2><h3>Resumen por módulo</h3><div class="w"><table style="min-width:0"><thead><tr><th>Módulo</th><th>Registros</th><th>Total</th></tr></thead><tbody>' + resumen + "</tbody></table></div>" +
+    '<h3>Últimos movimientos</h3><div class="w"><table style="min-width:0"><thead><tr><th>Fecha</th><th>Módulo</th><th>Detalle</th></tr></thead><tbody>' +
+    (ev.slice(0, 30).map(function (e) { return "<tr><td>" + esc(e[0]) + "</td><td>" + e[1] + "</td><td>" + esc(e[2]) + "</td></tr>"; }).join("") || '<tr><td colspan="3">Aún no hay movimientos.</td></tr>') + "</tbody></table></div>";
+};
+
+/* ---------- CHAT CON BOROS (escrito y voz) ---------- */
+var hist = [];
+function decir(t, c) {
+  var d = document.createElement("div");
+  d.className = "m " + c; d.textContent = t;
+  $("msgs").appendChild(d); $("msgs").scrollTop = 1e9;
+}
+function hablar(t) {
+  if ($("vz").checked && window.speechSynthesis) {
+    var u = new SpeechSynthesisUtterance(t); u.lang = "es-CO";
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }
+}
+async function enviar(t) {
+  t = t.trim(); if (!t) return;
+  decir(t, "u"); hist.push({ role: "user", content: t }); $("ci").value = "";
+  try {
+    var j = await api("/api/chat", "POST", { mensajes: hist });
+    hist.push({ role: "assistant", content: j.texto }); decir(j.texto, "b"); hablar(j.texto);
+  } catch (e) { decir("No pude conectarme con el servidor de BOROS.", "b"); }
+}
+$("env").onclick = function () { enviar($("ci").value); };
+$("ci").onkeydown = function (e) { if (e.key === "Enter") enviar($("ci").value); };
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+$("mic").onclick = function () {
+  if (!SR) { decir("Tu navegador no permite voz. Usa Chrome o Edge.", "b"); return; }
+  var r = new SR(); r.lang = "es-CO";
+  r.onresult = function (e) { enviar(e.results[0][0].transcript); };
+  r.start();
+};
+$("fab").onclick = function () { $("chat").classList.toggle("o"); };
+decir("Hola, soy BOROS. Pregúntame por tu finca, por escrito o con el micrófono. Abre el menú ☰ para registrar animales y pesajes.", "b");
+</script>
+</body>
+</html>
