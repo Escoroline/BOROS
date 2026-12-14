@@ -52,7 +52,7 @@ function cuerpo(req) {
   });
 }
 
-async function fetchConTimeout(url, opciones, ms = 30000) {
+async function fetchConTimeout(url, opciones, ms = 60000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
   try {
