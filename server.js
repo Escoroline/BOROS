@@ -95,16 +95,24 @@ const modelo = process.env.GEMINI_MODELO || "gemini-3.8-flash";
 const base = process.env.GEMINI_BASE || "https://generativelanguage.googleapis.com/v1beta";
 const ctx = "ANIMALES:\n" + JSON.stringify(todos.map(vistaAnimal)) + "\nLOTES RECIENTES:\n" + JSON.stringify(lotesRecientes) +
   "\nREGISTROS RECIENTES POR MODULO:\n" + JSON.stringify(registrosRecientes);
-    try {
-      const r = await fetchConTimeout(`${base}/models/${modelo}:generateContent`, {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-goog-api-key": gem },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SISTEMA + "\n\n" + ctx }] },
-          contents: lista.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
-          generationConfig: { maxOutputTokens: 600 },
-        }),
-      });
+   let r;
+for (let i = 0; i < 3; i++) {
+  try {
+    r = await fetchConTimeout(`${base}/models/${modelo}:generateContent`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": gem },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SISTEMA + "\n\n" + ctx }] },
+        contents: lista.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+        generationConfig: { maxOutputTokens: 600 },
+      }),
+    });
+    break;
+  } catch (err) {
+    if (i === 2) throw err;
+    await new Promise((res) => setTimeout(res, 2000 * (i + 1)));
+  }
+}
       const j = await r.json();
       if (!r.ok) {
         console.error("Error Gemini:", j);
