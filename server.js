@@ -38,6 +38,16 @@ const animales = () => leer("animales").map((a) => ({
   compra: a.compra || "",
   estado: a.estado || "Vivo",
 }));
+// ---- Papelera: lo que se borra se guarda aquí hasta restaurarlo o eliminarlo definitivamente ----
+function tituloReg(col, r) {
+  if (col === "lotes") return `${r.lote || "Lote sin nombre"} (${r.tipo})`;
+  return String(r.titulo || r.nombre || [r.tipo || r.evento || r.concepto || r.alimento || r.turno, r.animal ? "chapeta " + r.animal : "", r.fecha].filter(Boolean).join(" - ") || "Registro").slice(0, 120);
+}
+function aPapelera(tipo, datos, titulo) {
+  const p = leer("papelera");
+  p.push({ id: Date.now() * 10 + Math.floor(Math.random() * 10), tipo, titulo: String(titulo || "Registro").slice(0, 120), datos, borrado: new Date().toISOString() });
+  guardar("papelera", p);
+}
 const vistaAnimal = (a) => ({ chapeta: a.chapeta, genero: a.genero, peso: a.peso, compra: a.compra, estado: a.estado });
 
 function responder(res, codigo, objeto) {
@@ -181,6 +191,17 @@ async function api(req, res, url) {
       return responder(res, 201, animal);
     }
 
+    if (req.method === "DELETE" && id) {
+      const crudos = leer("animales");
+      const lista = animales();
+      const i = lista.findIndex((x) => x.chapeta.toLowerCase() === id.toLowerCase());
+      if (i < 0) return responder(res, 404, { error: "No existe ese animal." });
+      aPapelera("animales", crudos[i], "Chapeta " + lista[i].chapeta);
+      crudos.splice(i, 1);
+      guardar("animales", crudos);
+      return responder(res, 200, { ok: true });
+    }
+
     if (req.method === "PUT" && id) {
       const d = await cuerpo(req);
       const lista = animales();
@@ -240,7 +261,12 @@ async function api(req, res, url) {
       return responder(res, 201, reg);
     }
     if (req.method === "DELETE" && partes[3]) {
-      guardar(col, leer(col).filter((r) => String(r.id) !== partes[3]));
+      const lista = leer(col);
+      const reg = lista.find((r) => String(r.id) === partes[3]);
+      if (reg) {
+        aPapelera(col, reg, tituloReg(col, reg));
+        guardar(col, lista.filter((r) => String(r.id) !== partes[3]));
+      }
       return responder(res, 200, { ok: true });
     }
   }
@@ -248,7 +274,12 @@ async function api(req, res, url) {
   if (recurso === "lotes") {
     if (req.method === "GET") return responder(res, 200, leer("lotes"));
     if (req.method === "DELETE" && id) {
-      guardar("lotes", leer("lotes").filter((l) => String(l.id) !== id));
+      const lista = leer("lotes");
+      const lote = lista.find((l) => String(l.id) === id);
+      if (lote) {
+        if (!req.url.includes("definitivo=1")) aPapelera("lotes", lote, tituloReg("lotes", lote));
+        guardar("lotes", lista.filter((l) => String(l.id) !== id));
+      }
       return responder(res, 200, { ok: true });
     }
     if (req.method === "POST") {
@@ -265,6 +296,31 @@ async function api(req, res, url) {
       lista.push(lote);
       guardar("lotes", lista);
       return responder(res, 201, lote);
+    }
+  }
+
+  if (recurso === "papelera") {
+    const p = leer("papelera");
+    if (req.method === "GET") return responder(res, 200, p);
+    if (req.method === "POST" && id && partes[3] === "restaurar") {
+      const it = p.find((x) => String(x.id) === id);
+      if (!it) return responder(res, 404, { error: "No está en la papelera." });
+      if (it.tipo !== "animales" && it.tipo !== "lotes" && !COLS.includes(it.tipo)) return responder(res, 400, { error: "Tipo no válido." });
+      const lista = leer(it.tipo);
+      if (it.tipo === "animales") {
+        const ch = String(it.datos.chapeta != null ? it.datos.chapeta : it.datos.numero).toLowerCase();
+        if (animales().some((x) => x.chapeta.toLowerCase() === ch)) return responder(res, 400, { error: "Ya existe un animal con esa chapeta. No se restauró." });
+      } else if (lista.some((x) => String(x.id) === String(it.datos.id))) {
+        return responder(res, 400, { error: "Ya existe ese registro. No se restauró." });
+      }
+      lista.push(it.datos);
+      guardar(it.tipo, lista);
+      guardar("papelera", p.filter((x) => x !== it));
+      return responder(res, 200, { ok: true });
+    }
+    if (req.method === "DELETE") {
+      guardar("papelera", id ? p.filter((x) => String(x.id) !== id) : []);
+      return responder(res, 200, { ok: true });
     }
   }
 
