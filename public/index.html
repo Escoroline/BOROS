@@ -622,6 +622,172 @@ body:not(.home) #chat.o{
   box-shadow:0 10px 28px rgba(15,81,50,.32)
 }
 .oculto{display:none!important}
+
+/* =====================================================================
+   DISEÑO ADMIN — profesional, lineal y cuadrado, con color difuminado
+   (solo afecta a body.rol-admin; el contribuyente no cambia)
+   ===================================================================== */
+body.rol-admin, body.rol-admin *{border-radius:0}
+body.rol-admin{
+  background:
+    radial-gradient(ellipse 55% 45% at 0% 0%, var(--acento-borde), transparent 72%),
+    radial-gradient(ellipse 45% 40% at 100% 8%, rgba(124,58,237,.16), transparent 72%),
+    radial-gradient(ellipse 60% 45% at 55% 105%, rgba(15,81,50,.16), transparent 72%),
+    linear-gradient(180deg,#f5f8f7,#e8eeeb);
+  background-attachment:fixed;
+  backdrop-filter:none
+}
+body.rol-admin[data-acento="morado"]{
+  background:
+    radial-gradient(ellipse 55% 45% at 0% 0%, var(--acento-borde), transparent 72%),
+    radial-gradient(ellipse 45% 40% at 100% 8%, rgba(21,128,61,.14), transparent 72%),
+    radial-gradient(ellipse 60% 45% at 55% 105%, rgba(91,33,182,.16), transparent 72%),
+    linear-gradient(180deg,#f7f6fb,#ece9f4);
+  background-attachment:fixed
+}
+
+/* Encabezado */
+body.rol-admin header{
+  background:linear-gradient(100deg,rgba(0,0,0,.38),transparent 70%),linear-gradient(100deg,var(--az2),var(--az));
+  padding:12px 24px;
+  border-bottom:1px solid rgba(255,255,255,.14);
+  box-shadow:0 10px 30px -14px rgba(0,0,0,.45)
+}
+body.rol-admin .h-marca{font-weight:800;letter-spacing:.32em;padding-left:12px;border-left:3px solid #fff}
+body.rol-admin .h-badge{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.28);backdrop-filter:none;letter-spacing:.14em}
+body.rol-admin header button#mb,body.rol-admin #btnSalir{backdrop-filter:none;border:1px solid rgba(255,255,255,.35);background:transparent;text-transform:uppercase;letter-spacing:.14em}
+body.rol-admin header button#mb:hover,body.rol-admin #btnSalir:hover{background:rgba(255,255,255,.16)}
+
+/* Menú lateral */
+body.rol-admin #dr{background:rgba(255,255,255,.93);backdrop-filter:blur(10px);border-right:1px solid var(--linea);padding-bottom:16px}
+body.rol-admin #dr h3{margin:0 0 8px;padding:18px;background:linear-gradient(135deg,var(--az2),var(--az));letter-spacing:.3em;font-size:.95rem}
+body.rol-admin #dr a{margin:0;padding:12px 18px;border-left:3px solid transparent;font-size:.88rem;letter-spacing:.01em}
+body.rol-admin #dr a:hover,body.rol-admin #dr a.on{background:linear-gradient(90deg,var(--acento-suave),transparent);border-left-color:var(--acento);box-shadow:none;color:var(--acento2)}
+
+/* Títulos */
+body.rol-admin h2{background:none;backdrop-filter:none;padding:0 0 12px;margin-bottom:20px;font-size:1.2rem;font-weight:700;letter-spacing:.03em;border-bottom:1px solid var(--linea);position:relative}
+body.rol-admin h2::after{content:"";position:absolute;left:0;bottom:-1px;width:72px;height:3px;background:linear-gradient(90deg,var(--acento),transparent)}
+body.rol-admin h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.14em;color:var(--mut);margin:24px 0 10px;font-weight:700}
+body.rol-admin #vista{max-width:1180px;padding:26px}
+
+/* Paneles */
+body.rol-admin .w,body.rol-admin .cj,body.rol-admin .detalle-card,body.rol-admin .card,body.rol-admin .nota-casilla,body.rol-admin .tt div{
+  background:rgba(255,255,255,.74);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border:1px solid var(--linea);box-shadow:0 14px 34px -22px rgba(7,38,26,.35)
+}
+body.rol-admin .cj,body.rol-admin .detalle-card{border-top:3px solid var(--acento)}
+body.rol-admin .tt div{border-left:3px solid var(--acento);text-align:left;text-transform:uppercase;letter-spacing:.08em;font-size:.7rem}
+body.rol-admin .tt b{font-size:1.5rem;letter-spacing:0;text-transform:none;margin-bottom:2px}
+body.rol-admin .card{border-left:3px solid var(--acento);transition:background .2s,color .2s}
+body.rol-admin .card:hover{background:linear-gradient(135deg,var(--acento2),var(--acento));color:#fff;transform:none}
+body.rol-admin .nota-casilla:hover{border-color:var(--acento);background:var(--acento-suave)}
+body.rol-admin .aviso{border:1px solid var(--acento-borde);border-left:3px solid var(--acento);background:linear-gradient(90deg,var(--acento-suave),rgba(255,255,255,.5));backdrop-filter:none}
+
+/* Tablas */
+body.rol-admin th{background:linear-gradient(90deg,var(--acento2),var(--acento));text-transform:uppercase;letter-spacing:.09em;font-size:.7rem;font-weight:700;padding:11px 14px}
+body.rol-admin td{padding:9px 14px}
+body.rol-admin tbody tr:nth-child(even){background:rgba(15,31,24,.025)}
+body.rol-admin tbody tr:hover{background:var(--acento-suave)}
+body.rol-admin tfoot td{background:linear-gradient(90deg,var(--acento-suave),transparent)}
+
+/* Botones y campos */
+body.rol-admin button.k,body.rol-admin button.g{backdrop-filter:none;text-transform:uppercase;letter-spacing:.09em;font-size:.72rem;font-weight:600;padding:10px 18px}
+body.rol-admin button.k{background:linear-gradient(135deg,var(--acento2),var(--acento));border:1px solid transparent;box-shadow:0 10px 22px -12px var(--acento)}
+body.rol-admin button.g{background:rgba(255,255,255,.55);border:1px solid var(--acento-borde)}
+body.rol-admin button.lk{text-transform:none;letter-spacing:0;font-weight:600}
+body.rol-admin input,body.rol-admin select,body.rol-admin textarea{background:rgba(255,255,255,.92);backdrop-filter:none;border:1px solid var(--linea);padding:10px 12px}
+body.rol-admin input:focus,body.rol-admin select:focus,body.rol-admin textarea:focus{outline:none;border-color:var(--acento);box-shadow:0 0 0 3px var(--acento-suave)}
+body.rol-admin td input{border-color:transparent;background:transparent;box-shadow:none}
+body.rol-admin td input:focus{background:#fff}
+body.rol-admin .campo label,body.rol-admin .cj label{text-transform:uppercase;letter-spacing:.08em;font-size:.68rem;font-weight:600}
+
+/* Acceso (login) */
+body.rol-admin #loginWrap{
+  background:
+    radial-gradient(ellipse 50% 55% at 18% 20%, var(--acento-borde), transparent 70%),
+    radial-gradient(ellipse 45% 50% at 85% 80%, rgba(124,58,237,.22), transparent 70%),
+    linear-gradient(180deg,#f7faf8,#e6ede9)
+}
+body.rol-admin .login-box{background:rgba(255,255,255,.82);border:1px solid var(--linea);border-top:4px solid var(--acento);padding:34px 30px;box-shadow:0 30px 70px -28px rgba(7,38,26,.45)}
+body.rol-admin .login-box h2{border:0;padding:0;margin-bottom:8px}
+body.rol-admin .login-box h2::after{display:none}
+body.rol-admin .modal-box{border:1px solid var(--linea);border-top:4px solid var(--acento);box-shadow:0 30px 70px -24px rgba(0,0,0,.45)}
+
+/* Chat de inicio */
+body.rol-admin #chat{border:1px solid var(--linea);border-top:3px solid var(--acento);box-shadow:0 20px 50px -30px rgba(7,38,26,.4)}
+body.rol-admin .m.u{background:linear-gradient(135deg,var(--acento2),var(--acento))}
+body.rol-admin .m.b{background:rgba(255,255,255,.7);border:1px solid var(--linea);border-left:3px solid var(--acento)}
+body.rol-admin .cb{background:rgba(255,255,255,.9)}
+body.rol-admin #fab{text-transform:uppercase;font-size:.75rem;backdrop-filter:none}
+
+/* =====================================================================
+   ADMIN — estilo panel: barra lateral oscura, barra superior blanca, KPIs
+   ===================================================================== */
+body.rol-admin{--acc:#12b886;--navy:#0c1b2a;--navy2:#0f2a33;--ln:#e0e9e6}
+body.rol-admin[data-acento="morado"]{--acc:#8b5cf6;--navy:#140f2e;--navy2:#1d1544}
+body.rol-admin{background:
+  radial-gradient(ellipse 60% 40% at 12% 0%, rgba(18,184,134,.16), transparent 70%),
+  radial-gradient(ellipse 50% 40% at 100% 0%, rgba(56,189,248,.14), transparent 70%),
+  radial-gradient(ellipse 50% 40% at 60% 100%, rgba(18,184,134,.10), transparent 70%),
+  linear-gradient(180deg,#f5fbf9,#edf3f6);background-attachment:fixed}
+body.rol-admin[data-acento="morado"]{background:
+  radial-gradient(ellipse 60% 40% at 12% 0%, rgba(139,92,246,.16), transparent 70%),
+  radial-gradient(ellipse 50% 40% at 100% 0%, rgba(56,189,248,.12), transparent 70%),
+  linear-gradient(180deg,#f8f6fd,#eeeff6);background-attachment:fixed}
+
+body.rol-admin #dr{background:linear-gradient(180deg,var(--navy),var(--navy2));border-right:0;backdrop-filter:none;box-shadow:8px 0 30px rgba(0,0,0,.25)}
+body.rol-admin #dr h3{background:none;font-size:1.05rem;letter-spacing:.38em;padding:22px 22px 18px;border-bottom:1px solid rgba(255,255,255,.08);margin:0 0 10px}
+body.rol-admin #dr a{display:flex;align-items:center;color:rgba(255,255,255,.72);border-left:3px solid transparent;padding:11px 22px;font-size:.86rem;font-weight:400;background:none}
+body.rol-admin #dr a::before{content:"";width:6px;height:6px;background:rgba(255,255,255,.3);margin-right:14px;flex:none}
+body.rol-admin #dr a:hover{background:rgba(255,255,255,.06);color:#fff;border-left-color:transparent}
+body.rol-admin #dr a.on{background:linear-gradient(90deg,rgba(255,255,255,.11),transparent);border-left-color:var(--acc);color:#fff;font-weight:600}
+body.rol-admin #dr a.on::before{background:var(--acc)}
+body.rol-admin #dr a#ins{margin-top:14px;border-top:1px solid rgba(255,255,255,.09);color:var(--acc);font-weight:600}
+body.rol-admin #dr a#ins::before{background:var(--acc)}
+
+body.rol-admin header{position:sticky;top:0;z-index:12;background:#fff;color:var(--navy);border-bottom:1px solid var(--ln);box-shadow:0 8px 24px -20px rgba(12,27,42,.5);padding:12px 26px}
+body.rol-admin .h-marca{color:var(--navy);border-left:3px solid var(--acc)}
+body.rol-admin .h-tit{font-size:1rem;font-weight:700;letter-spacing:.01em;color:var(--navy);padding-left:14px;border-left:1px solid var(--ln)}
+body.rol-admin .h-badge{background:#f1f6f4;border:1px solid var(--ln);color:#334155}
+body.rol-admin header button#mb,body.rol-admin #btnSalir{background:#fff;border:1px solid var(--ln);color:#334155}
+body.rol-admin header button#mb:hover,body.rol-admin #btnSalir:hover{background:#f1f6f4;color:var(--navy)}
+
+body.rol-admin h2{color:var(--navy)}
+body.rol-admin h2::after{background:linear-gradient(90deg,var(--acc),transparent)}
+body.rol-admin .w,body.rol-admin .cj,body.rol-admin .detalle-card,body.rol-admin .card,body.rol-admin .nota-casilla,body.rol-admin .tt div,body.rol-admin .panel,body.rol-admin .kpi{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none;border:1px solid var(--ln);box-shadow:0 14px 32px -26px rgba(12,27,42,.45)}
+body.rol-admin .cj,body.rol-admin .detalle-card{border-top:3px solid var(--acc)}
+body.rol-admin .tt div,body.rol-admin .card{border-left:3px solid var(--acc)}
+body.rol-admin th{background:#f3f7f6;color:#475569;border-bottom:1px solid var(--ln)}
+body.rol-admin tfoot td{background:#f3f7f6}
+body.rol-admin button.k{background:var(--acc);box-shadow:0 10px 22px -12px var(--acc)}
+body.rol-admin button.k:hover{filter:brightness(1.07)}
+body.rol-admin button.g{background:#fff}
+body.rol-admin button.g:hover{background:#f1f6f4}
+body.rol-admin input:focus,body.rol-admin select:focus,body.rol-admin textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(18,184,134,.18)}
+body.rol-admin .m.u{background:var(--acc)}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-bottom:18px}
+.kpi{padding:18px 20px;display:flex;align-items:center;gap:14px}
+.kpi i{width:42px;height:42px;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;color:#fff;background:var(--acc);flex:none}
+.kpi:nth-child(2) i{background:#38bdf8}.kpi:nth-child(3) i{background:#f59e0b}.kpi:nth-child(4) i{background:#8b5cf6}.kpi:nth-child(5) i{background:#ef6c8a}
+.kpi small{display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.09em;color:var(--mut)}
+.kpi b{font-size:1.5rem;color:var(--navy)}
+.panel{padding:20px;margin-bottom:16px}
+.panel h3{margin-top:0}
+.dos{display:grid;grid-template-columns:3fr 2fr;gap:16px}
+.bars{display:flex;align-items:flex-end;gap:12px;height:200px;border-bottom:1px solid var(--ln)}
+.bars .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px}
+.bars .b{width:62%;background:linear-gradient(180deg,var(--acc),rgba(18,184,134,.22))}
+.bars small,.fechas small{font-size:.68rem;color:var(--mut)}
+.fechas{display:flex;gap:12px;padding-top:6px}.fechas small{flex:1;text-align:center}
+@media(max-width:900px){.dos{grid-template-columns:1fr}}
+@media(min-width:1024px){
+  body.rol-admin.con-sesion{padding-left:240px}
+  body.rol-admin.con-sesion #dr{left:0;width:240px}
+  body.rol-admin.con-sesion #ov{display:none!important}
+  body.rol-admin.con-sesion #mb,body.rol-admin.con-sesion .h-marca{display:none}
+  body.rol-admin.con-sesion .h-tit{border-left:0;padding-left:0}
+}
 </style>
 </head>
 <body class="home rol-admin" data-acento="verde">
@@ -629,6 +795,7 @@ body:not(.home) #chat.o{
   <div class="h-izq">
     <button id="mb" class="oculto">MENÚ</button>
     <span class="h-marca">BOROS</span>
+    <span id="hTit" class="h-tit"></span>
     <span id="hRol" class="h-badge oculto"></span>
   </div>
   <div class="h-der">
@@ -701,8 +868,12 @@ function leerStore(clave, def) {
     return def;
   }
 }
+var SYNC_KEYS = ["boros_reportes_v3", "boros_alimentacion_v3", "boros_compras_v3", "boros_ventas_v3"];
 function guardarStore(clave, val) {
   try { localStorage.setItem(clave, JSON.stringify(val)); } catch (e) {}
+  if (SYNC_KEYS.indexOf(clave) > -1 && SESION && SESION.token && !esContribuyente()) {
+    api("/api/kv/" + clave, "PUT", { valor: val }).catch(function () {});
+  }
 }
 
 function obtenerUsuarios() {
@@ -776,9 +947,10 @@ async function aplicarTema(color) {
 
 /* ---------- MENÚ Y ROLES ---------- */
 var MENU_ADMIN = [
+  ["resumen", "Resumen"],
   ["inicio", "Conversación con BOROS"],
   ["solicitudes", "Solicitudes y reportes"],
-  ["notas", "Notas"],
+  ["reportes", "Reportes"],
   ["animales", "Animales"],
   ["pesajes", "Pesajes de lote"],
   ["liquidaciones", "Liquidaciones"],
@@ -807,7 +979,7 @@ function pintarMenu() {
   var items = menuActivo();
   $("dr").innerHTML = "<h3>BOROS</h3>" + items.map(function (m) {
     return '<a data-v="' + m[0] + '">' + m[1] + "</a>";
-  }).join("") + '<a id="ins" style="display:none">Instalar BOROS</a>';
+  }).join("") + '<a id="ins">Instalar BOROS</a>';
 }
 function menu(abrir) {
   $("dr").classList.toggle("o", abrir);
@@ -818,11 +990,11 @@ $("ov").onclick = function () { menu(false); };
 
 var instalador = null;
 window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); instalador = e; if ($("ins")) $("ins").style.display = "block"; });
-window.addEventListener("appinstalled", function () { $("ins").style.display = "none"; });
+window.addEventListener("appinstalled", function () { if ($("ins")) $("ins").style.display = "none"; });
 
 $("dr").onclick = function (e) {
   var v = e.target.closest("a"); if (!v) return;
-  if (v.id === "ins") { if (instalador) { instalador.prompt(); instalador = null; $("ins").style.display = "none"; } menu(false); return; }
+  if (v.id === "ins") { menu(false); instalarBoros(); return; }
   ir(v.getAttribute("data-v"));
 };
 
@@ -854,7 +1026,7 @@ function activarSesion(datos) {
   }
 
   pintarMenu();
-  ir(inv ? "portal_contribuyente" : "inicio");
+  (inv ? Promise.resolve() : sincronizarKV()).then(function () { ir(inv ? "portal_contribuyente" : "inicio"); });
 }
 
 function cerrarSesion() {
@@ -1027,19 +1199,10 @@ VISTAS.portal_contribuyente = async function () {
   var mias = todas.filter(function (s) {
     return String(s.usuario || "").toLowerCase() === String(SESION.usuario || "").toLowerCase();
   });
-  var pendientes = mias.filter(function (s) { return (s.estado || "pendiente") =
-== "pendiente"; }).length;
-= SESION.capitalDisponible !== undefined ? SESION.capitalDisponible || 0;
-  t = SESION.capitalAportado !== undefined ? SESION.capitalAportado || 0;
-```[cite: 14]
+  var pendientes = mias.filter(function (s) { return (s.estado || "pendiente") === "pendiente"; }).length;
+  var capDisp = SESION.capitalDisponible !== undefined ? SESION.capitalDisponible : 0;
+  var capAport = SESION.capitalAportado !== undefined ? SESION.capitalAportado : 0;
 
-### Cómo dejarlo limpio de una vez
-
-* Pega esas dos líneas en lugar de las que tienen `$1 0`[cite: 14].
-* Haz una búsqueda rápida de `$1` en `public/index.html` (`Ctrl + F` / `Cmd + F`) para asegurarte de que no quede ningún otro resto igual más abajo[cite: 3, 10, 14].
-* Guarda el archivo (`Ctrl + S`) y revisa si ya no aparecen errores en **Problems**[cite: 10, 14].
-
-Si todavía queda algún error más en la lista, muéstrame esa línea y la sacamos.
   var movHtml = mias.slice(0, 6).map(function (s) {
     var esAbono = s.tipo === "Abonar";
     var signo = esAbono ? "+ " : "- ";
@@ -1291,7 +1454,7 @@ function pintarA() {
     var s = ["Vivo", "Vendido", "Muerto"].map(function (e) {
       return "<option" + (e === a.estado ? " selected" : "") + ">" + e + "</option>";
     }).join("");
-    return "<tr><td>" + enlace("animales", a.chapeta, a.chapeta) + "</td><td>" + esc(a.genero) +
+    return "<tr><td>" + enlace("animales", a.chapeta, a.chapeta + (a.nombre ? " · " + a.nombre : "")) + "</td><td>" + esc(a.genero) +
       '</td><td><input data-p="' + esc(a.chapeta) + '" inputmode="decimal" value="' + esc(a.peso) + '" placeholder="—"></td><td>' +
       esc(a.compra || "—") + '</td><td><select data-n="' + esc(a.chapeta) + '">' + s + "</select></td><td>" +
       btnBorrar("/api/animales/" + encodeURIComponent(a.chapeta)) + "</td></tr>";
@@ -2149,6 +2312,7 @@ $("mic").onclick = function () {
 $("fab").onclick = function () { $("chat").classList.toggle("o"); };
 decir("Hola, soy BOROS. Pregúntame por tu finca, por escrito o con el micrófono. Abre el menú para ver los registros.", "b");
 
+
 /* ---------- PARCHE: acciones que faltaban ---------- */
 document.addEventListener("click", function (e) {
   var b = e.target.closest("button"); if (!b) return;
@@ -2239,6 +2403,141 @@ VISTAS.personas = async function () {
   render();
 };
 
+
+/* ---------- Sincronización con el servidor (notas, alimentación, compras, ventas) ---------- */
+async function sincronizarKV() {
+  for (var i = 0; i < SYNC_KEYS.length; i++) {
+    var k = SYNC_KEYS[i];
+    try {
+      var r = await api("/api/kv/" + k);
+      if (r.valor !== null && r.valor !== undefined) localStorage.setItem(k, JSON.stringify(r.valor));
+      else { var loc = leerStore(k, null); if (loc) await api("/api/kv/" + k, "PUT", { valor: loc }); }
+    } catch (e) {}
+  }
+}
+["lu", "lp"].forEach(function (id) {
+  $(id).onkeydown = function (e) { if (e.key === "Enter") $("btnEntrar").click(); };
+});
+
+
+/* ---------- Estilo panel: barra lateral y título ---------- */
+var _activarSesion = activarSesion;
+activarSesion = function (d) { _activarSesion(d); document.body.classList.add("con-sesion"); };
+var _cerrarSesion = cerrarSesion;
+cerrarSesion = function () { _cerrarSesion(); document.body.classList.remove("con-sesion"); };
+$("btnSalir").onclick = cerrarSesion;
+var _ir = ir;
+ir = function (v) {
+  var res = _ir(v);
+  var m = menuActivo().filter(function (x) { return x[0] === v; })[0];
+  if ($("hTit")) $("hTit").textContent = m ? m[1] : "";
+  return res;
+};
+
+/* ---------- Instalar BOROS ---------- */
+function mostrarInfo(titulo, html) {
+  $("modalRoot").innerHTML = '<div class="modal-bg"><div class="modal-box"><h3>' + esc(titulo) + "</h3><div>" + html +
+    '</div><div class="bar2" style="margin-top:16px;margin-bottom:0"><button class="k" id="mInfoOk">Entendido</button></div></div></div>';
+  $("mInfoOk").onclick = function () { $("modalRoot").innerHTML = ""; };
+}
+function instalarBoros() {
+  if (instalador) { instalador.prompt(); instalador = null; return; }
+  mostrarInfo("Instalar BOROS",
+    "<p>Si el navegador no mostró el aviso automático, instálalo así:</p>" +
+    "<p><strong>Chrome o Edge (computador):</strong> ícono de instalar en la barra de direcciones, o menú ⋮ → <em>Instalar BOROS</em>.</p>" +
+    "<p><strong>Android (Chrome):</strong> menú ⋮ → <em>Instalar aplicación</em>.</p>" +
+    "<p><strong>iPhone (Safari):</strong> botón Compartir → <em>Agregar a pantalla de inicio</em>.</p>" +
+    '<p class="mut">Para instalar, BOROS debe abrirse desde localhost o con https://.</p>');
+}
+
+/* ---------- Reportes (reemplaza a Notas) ---------- */
+var REPORTES_KEY = "boros_reportes_v3";
+try { localStorage.removeItem("boros_notas_v3"); } catch (e) {}
+VISTAS.reportes = function () {
+  var datos = leerStore(REPORTES_KEY, []);
+  var filtro = "";
+  function render() {
+    var lista = datos.filter(function (x) { return !filtro || x.persona === filtro; });
+    var total = lista.reduce(function (s, x) { return s + num(x.cantidad); }, 0);
+    var por = {};
+    lista.forEach(function (x) { por[x.persona] = (por[x.persona] || 0) + num(x.cantidad); });
+    var todas = Object.keys(datos.reduce(function (m, x) { m[x.persona] = 1; return m; }, {})).sort();
+    var filas = lista.slice().sort(function (a, b) { return String(b.fecha).localeCompare(String(a.fecha)); }).map(function (x) {
+      return "<tr><td>" + esc(x.fecha) + "</td><td>" + esc(x.persona) + "</td><td>" + nf(x.cantidad) +
+        '</td><td><button class="g" data-rep-del="' + esc(x.id) + '">Eliminar</button></td></tr>';
+    }).join("") || '<tr><td colspan="4">No hay reportes.</td></tr>';
+    var resumen = Object.keys(por).sort().map(function (k) {
+      return "<tr><td>" + esc(k) + "</td><td>" + nf(por[k]) + "</td></tr>";
+    }).join("") || '<tr><td colspan="2">Sin datos.</td></tr>';
+    $("vista").innerHTML = "<h2>Reportes</h2>" +
+      '<div class="tt"><div><b>' + lista.length + "</b>reportes</div><div><b>" + nf(total) + "</b>cantidad total</div><div><b>" + Object.keys(por).length + "</b>personas</div></div>" +
+      '<div class="cj"><div><label>Fecha</label><input id="rpFecha" type="date" value="' + hoy() + '"></div>' +
+      '<div><label>Persona</label><input id="rpPersona" list="rpDl" placeholder="Nombre"></div>' +
+      '<div><label>Cantidad</label><input id="rpCant" inputmode="decimal" placeholder="0"></div>' +
+      '<div><label>&nbsp;</label><button class="k" id="rpAdd">Agregar reporte</button></div></div>' +
+      '<datalist id="rpDl">' + todas.map(function (n) { return '<option value="' + esc(n) + '">'; }).join("") + "</datalist>" +
+      '<div class="er" id="rpErr"></div>' +
+      '<div class="bar2"><label class="mut">Ver persona:</label><select id="rpFiltro"><option value="">Todas</option>' +
+      todas.map(function (n) { return "<option" + (n === filtro ? " selected" : "") + ' value="' + esc(n) + '">' + esc(n) + "</option>"; }).join("") +
+      '</select><button class="g" id="rpCsv">Descargar CSV</button></div>' +
+      '<div class="dos"><div class="w"><table style="min-width:0"><thead><tr><th>Fecha</th><th>Persona</th><th>Cantidad</th><th></th></tr></thead><tbody>' + filas + "</tbody></table></div>" +
+      '<div class="w"><table style="min-width:0"><thead><tr><th>Persona</th><th>Total</th></tr></thead><tbody>' + resumen + "</tbody></table></div></div>";
+    $("rpFiltro").onchange = function () { filtro = this.value; render(); };
+    $("rpCsv").onclick = function () {
+      csv("reportes", [["Fecha", "Persona", "Cantidad"]].concat(lista.map(function (x) { return [x.fecha, x.persona, x.cantidad]; })));
+    };
+    $("rpAdd").onclick = function () {
+      var fecha = $("rpFecha").value, persona = ($("rpPersona").value || "").trim(), cant = num($("rpCant").value);
+      if (!fecha) { $("rpErr").textContent = "Elige la fecha."; return; }
+      if (!persona) { $("rpErr").textContent = "Escribe la persona."; return; }
+      if (!cant) { $("rpErr").textContent = "Escribe una cantidad mayor que 0."; return; }
+      datos.push({ id: Date.now(), fecha: fecha, persona: persona, cantidad: cant });
+      guardarStore(REPORTES_KEY, datos);
+      render();
+    };
+    Array.prototype.forEach.call($("vista").querySelectorAll("[data-rep-del]"), function (b) {
+      b.onclick = function () {
+        pedirConfirmacion("Eliminar reporte", "¿Seguro que quieres eliminar este reporte?", function () {
+          datos = datos.filter(function (x) { return String(x.id) !== b.getAttribute("data-rep-del"); });
+          guardarStore(REPORTES_KEY, datos);
+          render();
+        });
+      };
+    });
+  }
+  render();
+};
+
+/* ---------- Resumen (panel principal) ---------- */
+function kpiHTML(ic, t, v) { return '<div class="kpi"><i>' + ic + "</i><div><small>" + t + "</small><b>" + v + "</b></div></div>"; }
+VISTAS.resumen = async function () {
+  $("vista").innerHTML = '<p class="mut">Cargando...</p>';
+  var an = [], so = [], le = [];
+  try { an = await api("/api/animales"); } catch (e) {}
+  try { so = await cargarSolicitudes(); } catch (e) {}
+  try { le = await api("/api/r/leche"); } catch (e) {}
+  var rep = leerStore(REPORTES_KEY, []);
+  var vivos = an.filter(function (a) { return a.estado === "Vivo"; });
+  var peso = vivos.reduce(function (s, a) { return s + num(a.peso); }, 0);
+  var pend = so.filter(function (s) { return (s.estado || "pendiente") === "pendiente"; });
+  var litros = le.reduce(function (s, x) { return s + num(x.litros); }, 0);
+  var cant = rep.reduce(function (s, x) { return s + num(x.cantidad); }, 0);
+  var ult = le.slice(-8);
+  var max = Math.max.apply(null, ult.map(function (x) { return num(x.litros); }).concat([1]));
+  var barras = ult.map(function (x) {
+    var v = num(x.litros);
+    return '<div class="col"><small>' + nf(v) + '</small><div class="b" style="height:' + Math.max(3, Math.round(v / max * 140)) + 'px"></div></div>';
+  }).join("") || '<p class="mut">Aún no hay registros de leche.</p>';
+  var fechas = ult.map(function (x) { return "<small>" + esc(String(x.fecha || "").slice(5)) + "</small>"; }).join("");
+  var sol = so.slice(0, 5).map(function (s) {
+    return "<tr><td>" + esc(s.nombre || s.usuario) + "</td><td>" + din(s.monto) + "</td><td>" + esc((s.estado || "pendiente").toUpperCase()) + "</td></tr>";
+  }).join("") || '<tr><td colspan="3">Sin solicitudes.</td></tr>';
+  $("vista").innerHTML = "<h2>Resumen</h2>" +
+    '<div class="kpis">' + kpiHTML("A", "Animales vivos", vivos.length) + kpiHTML("kg", "Peso total (kg)", nf(peso)) +
+    kpiHTML("$", "Solicitudes pendientes", pend.length) + kpiHTML("L", "Litros de leche", nf(litros)) + kpiHTML("#", "Cantidad en reportes", nf(cant)) + "</div>" +
+    '<div class="dos"><div class="panel"><h3>Producción de leche (últimos 8 registros)</h3><div class="bars">' + barras + '</div><div class="fechas">' + fechas + "</div></div>" +
+    '<div class="panel"><h3>Solicitudes recientes</h3><div class="w" style="margin:0;box-shadow:none"><table style="min-width:0"><thead><tr><th>Persona</th><th>Monto</th><th>Estado</th></tr></thead><tbody>' + sol + "</tbody></table></div></div></div>";
+};
 
 obtenerUsuarios();
 (function () {

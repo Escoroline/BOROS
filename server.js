@@ -4,13 +4,21 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 
+/* Lector mínimo de .env (sin dependencias): no pisa variables ya definidas */
+try {
+  fs.readFileSync(path.join(__dirname, ".env"), "utf8").split(/\r?\n/).forEach((l) => {
+    const m = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(l);
+    if (m && !l.trim().startsWith("#") && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^(["'])(.*)\1$/, "$2");
+  });
+} catch (_) {}
+
 const PORT = process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const DB_FILE = path.join(DATA_DIR, "db.json");
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
 /* ---------- Base de datos en archivo JSON ---------- */
-let db = { secret: "", seq: 1000, usuarios: [], solicitudes: [], animales: [], lotes: [], liquidaciones: [], leche: [], papelera: [] };
+let db = { secret: "", seq: 1000, usuarios: [], solicitudes: [], animales: [], lotes: [], liquidaciones: [], leche: [], papelera: [], kv: {}, importado: false };
 if (fs.existsSync(DB_FILE)) db = Object.assign(db, JSON.parse(fs.readFileSync(DB_FILE, "utf8")));
 function guardar() {
   const tmp = DB_FILE + ".tmp";
@@ -18,6 +26,21 @@ function guardar() {
   fs.renameSync(tmp, DB_FILE);
 }
 const nuevoId = () => ++db.seq;
+
+/* Primer arranque: importa los animales del sistema anterior (datos/animales.json) */
+if (!db.importado) {
+  db.importado = true;
+  try {
+    const viejo = path.join(__dirname, "datos", "animales.json");
+    if (!db.animales.length && fs.existsSync(viejo)) {
+      JSON.parse(fs.readFileSync(viejo, "utf8")).forEach((a) => db.animales.push({
+        chapeta: String(a.numero), nombre: a.nombre || "", raza: a.raza || "", proposito: a.proposito || "", nacimiento: a.nacimiento || "",
+        genero: a.sexo === "Macho" ? "Macho" : "Hembra", peso: "", compra: "", estado: "Vivo" }));
+      console.log("Importados " + db.animales.length + " animales de datos/animales.json");
+    }
+  } catch (e) { console.error("No se pudo importar animales:", e.message); }
+  guardar();
+}
 
 /* ---------- Contraseñas y tokens ---------- */
 function hashClave(c) {
@@ -51,6 +74,8 @@ if (!db.usuarios.length) {
   guardar();
   console.log("\n=== Usuario inicial: admin / " + clave + "  (cámbiala desde Personas y dueños) ===\n");
 }
+
+if (db.kv && db.kv.boros_notas_v3 !== undefined) { delete db.kv.boros_notas_v3; guardar(); } // se eliminaron las notas
 
 /* ---------- App ---------- */
 const app = express();
@@ -174,6 +199,7 @@ app.post("/api/animales", auth, admin, (req, res) => {
   if (!chapeta) return res.status(400).json({ error: "Falta la chapeta" });
   if (db.animales.some((a) => a.chapeta.toLowerCase() === chapeta.toLowerCase())) return res.status(400).json({ error: "Esa chapeta ya existe" });
   const a = { chapeta, genero: req.body.genero === "Macho" ? "Macho" : "Hembra", peso: txt(req.body.peso, 12), compra: txt(req.body.compra, 10), estado: "Vivo" };
+  ["nombre", "raza", "proposito", "nacimiento"].forEach((k) => { if (req.body[k]) a[k] = txt(req.body[k], 60); });
   db.animales.push(a); guardar(); res.json(a);
 });
 app.put("/api/animales/:chapeta", auth, admin, (req, res) => {
@@ -228,6 +254,17 @@ Object.keys(CAMPOS).forEach((col) => {
   });
 });
 
+/* ---------- Datos sincronizados (notas, alimentación, compras, ventas) ---------- */
+const KV_OK = ["boros_reportes_v3", "boros_alimentacion_v3", "boros_compras_v3", "boros_ventas_v3"];
+app.get("/api/kv/:k", auth, admin, (req, res) => {
+  if (!KV_OK.includes(req.params.k)) return res.status(404).json({ error: "Clave no válida" });
+  res.json({ valor: db.kv[req.params.k] === undefined ? null : db.kv[req.params.k] });
+});
+app.put("/api/kv/:k", auth, admin, (req, res) => {
+  if (!KV_OK.includes(req.params.k)) return res.status(404).json({ error: "Clave no válida" });
+  db.kv[req.params.k] = req.body.valor; guardar(); res.json({ ok: true });
+});
+
 /* ---------- Chat con BOROS (usa la API de Anthropic) ---------- */
 app.post("/api/chat", auth, admin, async (req, res) => {
   const key = process.env.ANTHROPIC_API_KEY;
@@ -252,5 +289,6 @@ app.post("/api/chat", auth, admin, async (req, res) => {
   } catch (e) { console.error("chat:", e.message); res.status(502).json({ error: "No pude consultar al modelo" }); }
 });
 
+app.use((err, req, res, next) => { console.error(err.message); res.status(400).json({ error: "Solicitud no válida" }); });
 app.use("/api", (req, res) => res.status(404).json({ error: "Ruta no encontrada" }));
 app.listen(PORT, () => console.log("BOROS escuchando en http://localhost:" + PORT));
