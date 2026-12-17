@@ -788,6 +788,32 @@ body.rol-admin .m.u{background:var(--acc)}
   body.rol-admin.con-sesion #mb,body.rol-admin.con-sesion .h-marca{display:none}
   body.rol-admin.con-sesion .h-tit{border-left:0;padding-left:0}
 }
+
+/* ===== Fase 1: estética clara (blanco, rosado suave, verde) ===== */
+body.rol-involucrado,body.rol-involucrado[data-acento="morado"]{background:linear-gradient(160deg,#fff 0%,var(--fondo-u,#fdf1f4) 48%,#eaf5ee 100%);color:#1f2d27}
+body.rol-involucrado h2,body.rol-involucrado h3,body.rol-involucrado h4{color:#1f2d27}
+body.rol-involucrado .mut{color:#6b7c74}
+body.rol-involucrado header{background:#fff;color:#1f2d27;border-bottom:1px solid #eadfe3}
+body.rol-involucrado .h-badge,body.rol-involucrado header button#mb{background:#faf5f7;color:#1f2d27;border-color:#eadfe3}
+body.rol-involucrado .inv-mini,body.rol-involucrado .inv-mov,body.rol-involucrado .inv-acc-btn,body.rol-involucrado .cj,body.rol-involucrado .detalle-card,body.rol-involucrado .w,body.rol-involucrado .tile{background:#fff;border:1px solid #eadfe3;color:#1f2d27;box-shadow:0 6px 20px rgba(31,45,39,.06)}
+body.rol-involucrado input,body.rol-involucrado select,body.rol-involucrado textarea{background:#faf7f8;color:#1f2d27;border:1px solid #e6dadf}
+body.rol-involucrado button.g{background:#fff;color:#1f2d27;border:1px solid #e6dadf}
+body.rol-involucrado .inv-hero{background:linear-gradient(135deg,var(--acento2),var(--acento))}
+body.rol-involucrado .inv-nav-inf{background:#fff;border-top:1px solid #eadfe3}
+body.rol-involucrado .inv-nav-inf button{color:#6b7c74}
+body.rol-involucrado .inv-nav-inf button.act{color:var(--acento)}
+body.rol-involucrado th,body.rol-involucrado td{color:#1f2d27}
+body.rol-involucrado .cj label{color:#6b7c74}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:16px}
+.tile{padding:16px;text-align:left;cursor:pointer;font:inherit;border-radius:16px}
+.tile b{display:block;margin-bottom:4px}.tile small{opacity:.7}
+.nueva{display:inline-block;background:var(--acento);color:#fff;padding:1px 8px;font-size:.7rem;border-radius:99px;margin-left:6px}
+.sol-op{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.sol-op button{padding:20px 10px;font-size:1rem;cursor:pointer}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+body.compacto .detalle-card,body.compacto .cj,body.compacto .inv-mov{padding:8px 10px}
+input[type=color]{height:42px;padding:2px;width:100%}
+#modalRoot textarea,#modalRoot input{width:100%}
 </style>
 </head>
 <body class="home rol-admin" data-acento="verde">
@@ -800,7 +826,6 @@ body.rol-admin .m.u{background:var(--acc)}
   </div>
   <div class="h-der">
     <span id="hUser" class="h-badge oculto"></span>
-    <button id="btnSalir" class="oculto">CERRAR SESIÓN</button>
   </div>
 </header>
 
@@ -947,9 +972,10 @@ async function aplicarTema(color) {
 
 /* ---------- MENÚ Y ROLES ---------- */
 var MENU_ADMIN = [
-  ["resumen", "Resumen"],
+  ["biblioteca", "Biblioteca"],
   ["inicio", "Conversación con BOROS"],
-  ["solicitudes", "Solicitudes y reportes"],
+  ["solicitudes", "Solicitudes"],
+  ["noticias", "Noticias"],
   ["reportes", "Reportes"],
   ["animales", "Animales"],
   ["pesajes", "Pesajes de lote"],
@@ -959,14 +985,16 @@ var MENU_ADMIN = [
   ["compras", "Compras"],
   ["ventas", "Ventas"],
   ["personas", "Personas y dueños"],
-  ["historial", "Historial y reportes"],
-  ["papelera", "Papelera"]
+  ["papelera", "Papelera"],
+  ["perfil", "Perfil"]
 ];
 
 var MENU_CONTRIBUYENTE = [
   ["portal_contribuyente", "Inicio"],
-  ["mis_solicitudes", "Movimientos y solicitudes"],
-  ["perfil_contribuyente", "Perfil y tema"]
+  ["mis_solicitudes", "Solicitudes"],
+  ["mov", "Movimientos"],
+  ["noticias_c", "Noticias"],
+  ["perfil_contribuyente", "Perfil"]
 ];
 
 function esContribuyente() {
@@ -1011,7 +1039,6 @@ function activarSesion(datos) {
   $("mb").classList.remove("oculto");
   $("hRol").classList.remove("oculto");
   $("hUser").classList.remove("oculto");
-  $("btnSalir").classList.remove("oculto");
   $("vista").classList.remove("oculto");
 
   $("hRol").textContent = inv ? "CONTRIBUYENTE" : "BOROS ADMIN";
@@ -1039,7 +1066,6 @@ function cerrarSesion() {
   $("mb").classList.add("oculto");
   $("hRol").classList.add("oculto");
   $("hUser").classList.add("oculto");
-  $("btnSalir").classList.add("oculto");
   $("vista").classList.add("oculto");
   $("chat").classList.add("oculto");
   $("fab").classList.add("oculto");
@@ -1047,7 +1073,6 @@ function cerrarSesion() {
   $("lp").value = "";
   $("leLogin").textContent = "";
 }
-$("btnSalir").onclick = cerrarSesion;
 
 $("btnEntrar").onclick = async function () {
   $("leLogin").textContent = "";
@@ -1069,7 +1094,8 @@ $("btnEntrar").onclick = async function () {
       rol: rolServer,
       tema: resp.tema || "verde",
       capitalAportado: resp.capitalAportado || 0,
-      capitalDisponible: resp.capitalDisponible || 0
+      capitalDisponible: resp.capitalDisponible || 0,
+      perfil: resp.perfil || {}
     });
     return;
   } catch (e) {
@@ -1083,7 +1109,7 @@ var ACTUAL = "inicio";
 
 function ir(v) {
   if (!SESION) return;
-  if (esContribuyente() && ["portal_contribuyente", "mis_solicitudes", "perfil_contribuyente"].indexOf(v) === -1) {
+  if (esContribuyente() && MENU_CONTRIBUYENTE.every(function (m) { return m[0] !== v; })) {
     v = "portal_contribuyente";
   }
   ACTUAL = v;
@@ -2425,7 +2451,6 @@ var _activarSesion = activarSesion;
 activarSesion = function (d) { _activarSesion(d); document.body.classList.add("con-sesion"); };
 var _cerrarSesion = cerrarSesion;
 cerrarSesion = function () { _cerrarSesion(); document.body.classList.remove("con-sesion"); };
-$("btnSalir").onclick = cerrarSesion;
 var _ir = ir;
 ir = function (v) {
   var res = _ir(v);
@@ -2537,6 +2562,206 @@ VISTAS.resumen = async function () {
     kpiHTML("$", "Solicitudes pendientes", pend.length) + kpiHTML("L", "Litros de leche", nf(litros)) + kpiHTML("#", "Cantidad en reportes", nf(cant)) + "</div>" +
     '<div class="dos"><div class="panel"><h3>Producción de leche (últimos 8 registros)</h3><div class="bars">' + barras + '</div><div class="fechas">' + fechas + "</div></div>" +
     '<div class="panel"><h3>Solicitudes recientes</h3><div class="w" style="margin:0;box-shadow:none"><table style="min-width:0"><thead><tr><th>Persona</th><th>Monto</th><th>Estado</th></tr></thead><tbody>' + sol + "</tbody></table></div></div></div>";
+};
+
+
+/* ===== FASE 1: perfil, noticias, solicitudes, biblioteca ===== */
+var TIPOS_NOT = ["Reporte de ganancias", "Reporte de gastos", "Solicitud de retiro", "Confirmación de abono", "Nota informativa", "Mensaje de administración", "Comunicado importante", "Otro reporte de la finca"];
+function modal(t, html) {
+  $("modalRoot").innerHTML = '<div class="modal-bg"><div class="modal-box" style="max-height:88vh;overflow:auto"><h3>' + esc(t) + "</h3>" + html +
+    '<div class="bar2" style="margin-top:14px;margin-bottom:0"><button class="g" id="mX">Cerrar</button></div></div></div>';
+  $("mX").onclick = function () { $("modalRoot").innerHTML = ""; };
+}
+function fTxt(f) { return f ? new Date(f).toLocaleString("es-CO") : "—"; }
+function histHTML(h) {
+  return (h && h.length) ? "<h4>Historial</h4><ul>" + h.map(function (x) { return "<li>" + esc(fTxt(x.fecha)) + " — " + esc(x.txt) + "</li>"; }).join("") + "</ul>" : "";
+}
+function aplicarPerfil(p) {
+  p = p || {}; var s = document.body.style;
+  ["--acento", "--acento2", "--acento-suave", "--acento-borde", "--fondo-u", "--fondo"].forEach(function (k) { s.removeProperty(k); });
+  if (p.acento) {
+    s.setProperty("--acento", p.acento); s.setProperty("--acento2", "color-mix(in srgb," + p.acento + " 65%,#000)");
+    s.setProperty("--acento-suave", p.acento + "26"); s.setProperty("--acento-borde", p.acento + "59");
+  }
+  if (p.fondo) { s.setProperty("--fondo-u", p.fondo); s.setProperty("--fondo", p.fondo); }
+  document.body.classList.toggle("compacto", !!p.compacto);
+}
+var _a2 = activarSesion;
+activarSesion = function (d) {
+  _a2(d); aplicarPerfil(d.perfil);
+  api("/api/perfil").then(function (u) {
+    SESION.perfil = u.perfil; SESION.nombre = u.nombre; SESION.capitalDisponible = u.capitalDisponible;
+    guardarStore(SESION_KEY, SESION); aplicarPerfil(u.perfil);
+  }).catch(function () {});
+};
+var _c2 = cerrarSesion;
+cerrarSesion = function () { _c2(); aplicarPerfil({}); };
+
+/* --- Barra inferior y envoltorio del contribuyente --- */
+function barraInferiorContribuyente(a) {
+  return '<nav class="inv-nav-inf">' + MENU_CONTRIBUYENTE.map(function (m) {
+    return '<button data-nv="' + m[0] + '" class="' + (a === m[0] ? "act" : "") + '">' + m[1] + "</button>";
+  }).join("") + "</nav>";
+}
+function enlazarBarraInferiorContribuyente() {
+  Array.prototype.forEach.call(document.querySelectorAll("[data-nv]"), function (b) { b.onclick = function () { ir(b.dataset.nv); }; });
+}
+function inv(html, activa) { $("vista").innerHTML = '<div class="inv-shell">' + html + "</div>" + barraInferiorContribuyente(activa); enlazarBarraInferiorContribuyente(); }
+function misSol(todas) { return todas.filter(function (s) { return String(s.usuario || "").toLowerCase() === String(SESION.usuario || "").toLowerCase(); }); }
+function detSol(s) {
+  modal("Solicitud de " + String(s.tipo || "").toLowerCase(),
+    "<p><b>Monto:</b> " + din(s.monto) + "</p><p><b>Fecha:</b> " + esc(s.fecha) + "</p><p><b>Motivo:</b> " + esc(s.motivo || "—") + "</p><p><b>Finalidad:</b> " + esc(s.finalidad || "—") +
+    "</p><p><b>Notas:</b> " + esc(s.notas || "—") + "</p><p><b>Estado:</b> " + esc((s.estado || "pendiente").toUpperCase()) + "</p>" +
+    (s.respuesta ? '<div class="aviso">Respuesta: ' + esc(s.respuesta) + "</div>" : "") + histHTML(s.historial));
+}
+function filasSol(L, vacio) {
+  return L.map(function (s, i) {
+    return '<tr style="cursor:pointer" data-sd="' + i + '"><td>' + esc(s.tipo) + "</td><td>" + din(s.monto) + "</td><td>" + esc(s.fecha || "—") + "</td><td>" + esc((s.estado || "pendiente").toUpperCase()) + "</td></tr>";
+  }).join("") || '<tr><td colspan="4">' + vacio + "</td></tr>";
+}
+function ligarSol(L) { Array.prototype.forEach.call(document.querySelectorAll("[data-sd]"), function (tr) { tr.onclick = function () { detSol(L[tr.dataset.sd]); }; }); }
+
+VISTAS.portal_contribuyente = async function () {
+  var u = null, ns = [];
+  try { u = await api("/api/perfil"); } catch (e) {}
+  try { ns = await api("/api/noticias"); } catch (e) {}
+  var cap = u ? u.capitalDisponible : (SESION.capitalDisponible || 0), nuevas = ns.filter(function (n) { return !n.leida; }).length;
+  var desc = { mis_solicitudes: "Retirar o abonar", mov: "Tu historial", noticias_c: nuevas ? nuevas + " sin leer" : "Mensajes de la administración", perfil_contribuyente: "Cuenta y colores" };
+  inv('<div class="inv-subtop">BIENVENIDO A TU CUENTA</div><h2 class="inv-saludo">Hola, ' + esc(SESION.nombre || SESION.usuario) + "</h2>" +
+    '<div class="inv-hero"><div class="inv-hero-top"><span>Capital disponible para invertir</span><button class="g" id="btnToggleSaldo" style="padding:4px 10px;font-size:.75rem">' + (OCULTAR_SALDO_INV ? "Mostrar" : "Ocultar") + "</button></div>" +
+    '<div class="inv-saldo">' + (OCULTAR_SALDO_INV ? "$ •••••••" : din(cap)) + '</div><div class="inv-hero-bot"><span>Cuenta BOROS</span><span class="inv-pill">Activa</span></div></div>' +
+    '<div class="tiles">' + MENU_CONTRIBUYENTE.slice(1).map(function (m) { return '<button class="tile" data-nv="' + m[0] + '"><b>' + m[1] + (m[0] === "noticias_c" && nuevas ? '<span class="nueva">' + nuevas + "</span>" : "") + "</b><small>" + desc[m[0]] + "</small></button>"; }).join("") + "</div>", "portal_contribuyente");
+  $("btnToggleSaldo").onclick = function () { OCULTAR_SALDO_INV = !OCULTAR_SALDO_INV; VISTAS.portal_contribuyente(); };
+};
+
+VISTAS.mis_solicitudes = async function () {
+  var L = misSol(await cargarSolicitudes());
+  inv("<h2>Solicitudes</h2>" +
+    '<div class="sol-op"><button class="inv-acc-btn" id="opRet"><span>↗</span>Retirar</button><button class="inv-acc-btn" id="opAbo"><span>↙</span>Abonar</button></div>' +
+    '<div id="fSol" class="oculto">' + formSolicitudHTML("ct") + "</div>" +
+    '<div class="detalle-card"><b>Contactos recomendados</b><p>3114014120 — Dueño</p><p>3104438759 — Administrador</p></div>' +
+    '<h3>Mis solicitudes</h3><div class="w"><table style="min-width:0"><thead><tr><th>Tipo</th><th>Monto</th><th>Fecha</th><th>Estado</th></tr></thead><tbody>' + filasSol(L, "Aún no tienes solicitudes.") + "</tbody></table></div>", "mis_solicitudes");
+  function abrir(t) { $("fSol").classList.remove("oculto"); $("ct_tipo").value = t; $("ct_monto").focus(); }
+  $("opRet").onclick = function () { abrir("Retirar"); }; $("opAbo").onclick = function () { abrir("Abonar"); };
+  enlazarEnvioSolicitud("ct", function () { VISTAS.mis_solicitudes(); }); ligarSol(L);
+};
+VISTAS.mov = async function () {
+  var L = misSol(await cargarSolicitudes());
+  inv("<h2>Movimientos</h2>" + (L.map(function (s, i) {
+    var ab = s.tipo === "Abonar";
+    return '<div class="inv-mov" data-sd="' + i + '"><div class="inv-mov-izq"><div class="inv-ico">' + (ab ? "↙" : "↗") + "</div><div><strong>" + esc(s.tipo) + " · " + esc(s.motivo || "Solicitud") + '</strong><div class="mut" style="font-size:.78rem">' + esc(s.fecha || "") + " · " + esc((s.estado || "pendiente").toUpperCase()) + '</div></div></div><div class="' + (ab ? "inv-pos" : "inv-neg") + '">' + (ab ? "+ " : "- ") + din(s.monto) + "</div></div>";
+  }).join("") || '<p class="mut">Aún no hay movimientos.</p>'), "mov");
+  ligarSol(L);
+};
+VISTAS.noticias_c = async function () {
+  var N = []; try { N = await api("/api/noticias"); } catch (e) {}
+  inv("<h2>Noticias</h2>" + (N.map(function (n, i) {
+    return '<div class="inv-mov" data-nn="' + i + '"><div><strong>' + esc(n.titulo) + (n.leida ? "" : '<span class="nueva">nueva</span>') + '</strong><div class="mut" style="font-size:.78rem">' + esc(n.tipo) + " · " + esc(fTxt(n.fecha)) + "</div></div></div>";
+  }).join("") || '<p class="mut">No tienes noticias.</p>'), "noticias_c");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-nn]"), function (d) {
+    d.onclick = function () {
+      var n = N[d.dataset.nn];
+      modal(n.titulo, '<p class="mut">' + esc(n.tipo) + " · " + esc(fTxt(n.fecha)) + '</p><p style="white-space:pre-wrap">' + esc(n.cuerpo) + "</p>" + histHTML((n.historial || []).map(function (x) { return { fecha: x.fecha, txt: x.txt + " (versión anterior: " + (x.antes ? x.antes.titulo : "") + ")" }; })));
+      api("/api/noticias/" + n.id, "PUT", {}).then(function () { n.leida = true; }).catch(function () {});
+    };
+  });
+};
+
+/* --- Perfil (administrador y contribuyente) --- */
+function vistaPerfil() {
+  var p = SESION.perfil || {}, esC = esContribuyente();
+  var PRE = [["Verde elegante", "#1f7a4d", "#eaf5ee"], ["Rosado suave", "#c2577a", "#fdf1f4"], ["Neutro", "#475569", "#f4f5f7"]];
+  var html = "<h2>Perfil</h2>" +
+    '<div class="detalle-card"><h3>Información de la cuenta</h3><div class="campo"><label>Nombre</label><input id="pfNom" value="' + esc(SESION.nombre || "") + '"></div>' +
+    '<p><b>Usuario:</b> ' + esc(SESION.usuario) + "</p><p><b>Rol:</b> " + esc(SESION.rol) + "</p>" +
+    '<div class="campo"><label>Correo</label><input id="pfCor" value="' + esc(p.correo || "") + '"></div><div class="campo"><label>Teléfono</label><input id="pfTel" value="' + esc(p.telefono || "") + '"></div></div>' +
+    '<div class="detalle-card"><h3>Apariencia</h3><p class="mut">Elige tus colores; se guardan en tu cuenta.</p><div class="chips">' +
+    PRE.map(function (x, i) { return '<button class="g" data-pre="' + i + '">' + x[0] + "</button>"; }).join("") + '</div><div class="cj"><div><label>Color principal</label><input type="color" id="pfAc" value="' + (p.acento || "#1f7a4d") + '"></div><div><label>Color de fondo</label><input type="color" id="pfFo" value="' + (p.fondo || "#fdf1f4") + '"></div></div></div>' +
+    '<div class="detalle-card"><h3>Preferencias de interfaz</h3><label><input type="checkbox" id="pfCo"' + (p.compacto ? " checked" : "") + "> Vista compacta</label></div>" +
+    '<div class="bar2"><button class="k" id="pfGu">Guardar cambios</button></div><div id="pfMsg"></div>' +
+    '<div class="detalle-card"><h3>Sesión</h3><p class="mut">Al cerrar sesión volverás a la pantalla de acceso.</p><button class="g" id="pfSalir">Cerrar sesión</button></div>';
+  if (esC) inv(html, "perfil_contribuyente"); else $("vista").innerHTML = html;
+  function previa() { aplicarPerfil({ acento: $("pfAc").value, fondo: $("pfFo").value, compacto: $("pfCo").checked }); }
+  $("pfAc").oninput = previa; $("pfFo").oninput = previa; $("pfCo").onchange = previa;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-pre]"), function (b) { b.onclick = function () { var x = PRE[b.dataset.pre]; $("pfAc").value = x[1]; $("pfFo").value = x[2]; previa(); }; });
+  $("pfGu").onclick = async function () {
+    try {
+      var u = await api("/api/perfil", "PUT", { nombre: $("pfNom").value, correo: $("pfCor").value, telefono: $("pfTel").value, acento: $("pfAc").value, fondo: $("pfFo").value, compacto: $("pfCo").checked });
+      SESION.perfil = u.perfil; SESION.nombre = u.nombre; guardarStore(SESION_KEY, SESION); aplicarPerfil(u.perfil);
+      $("hUser").textContent = u.nombre; $("pfMsg").innerHTML = '<div class="aviso">Cambios guardados.</div>';
+    } catch (e) { $("pfMsg").innerHTML = '<div class="er">' + esc(e.message) + "</div>"; }
+  };
+  $("pfSalir").onclick = function () { cerrarSesion(); };
+}
+VISTAS.perfil = vistaPerfil; VISTAS.perfil_contribuyente = vistaPerfil;
+
+/* --- Solicitudes (administrador) --- */
+VISTAS.solicitudes = async function () {
+  var L = await cargarSolicitudes();
+  $("vista").innerHTML = "<h2>Solicitudes</h2>" + '<div class="w"><table style="min-width:0"><thead><tr><th>Persona</th><th>Tipo</th><th>Monto</th><th>Fecha</th><th>Estado</th></tr></thead><tbody>' +
+    (L.map(function (s, i) { return '<tr style="cursor:pointer" data-si="' + i + '"><td><b>' + esc(s.nombre || s.usuario) + "</b></td><td>" + esc(s.tipo) + "</td><td>" + din(s.monto) + "</td><td>" + esc(s.fecha || "—") + "</td><td>" + esc((s.estado || "pendiente").toUpperCase()) + "</td></tr>"; }).join("") || '<tr><td colspan="5">No hay solicitudes.</td></tr>') + "</tbody></table></div>";
+  Array.prototype.forEach.call(document.querySelectorAll("[data-si]"), function (tr) { tr.onclick = function () { abrirSol(L[tr.dataset.si]); }; });
+};
+function abrirSol(s) {
+  modal("Solicitud de " + (s.nombre || s.usuario),
+    "<p><b>Tipo:</b> " + esc(s.tipo) + "</p><p><b>Monto:</b> " + din(s.monto) + "</p><p><b>Fecha:</b> " + esc(s.fecha) + "</p><p><b>Motivo:</b> " + esc(s.motivo || "—") + "</p><p><b>Finalidad:</b> " + esc(s.finalidad || "—") + "</p><p><b>Notas:</b> " + esc(s.notas || "—") +
+    "</p><p><b>Estado:</b> " + esc((s.estado || "pendiente").toUpperCase()) + '</p><textarea id="sRes" rows="2" placeholder="Respuesta u observación para el usuario"></textarea>' +
+    '<div class="bar2" style="margin-top:8px"><button class="k" id="sOk">Aceptar</button><button class="g" id="sNo">Rechazar</button><button class="g" id="sEnv">Enviar respuesta</button></div>' + histHTML(s.historial));
+  async function go(est) {
+    var b = { respuesta: $("sRes").value };
+    if (est) { b.estado = est; b.aviso = est === "rechazada" ? "Solicitud rechazada." : (s.tipo === "Retirar" ? "Retiro aprobado: entrega en un plazo máximo de 3 días." : "Solicitud aprobada."); }
+    try { await api("/api/solicitudes/" + encodeURIComponent(s.id), "PUT", b); $("modalRoot").innerHTML = ""; VISTAS.solicitudes(); } catch (e) { alert(e.message); }
+  }
+  $("sOk").onclick = function () { go("aprobada"); }; $("sNo").onclick = function () { go("rechazada"); }; $("sEnv").onclick = function () { go(null); };
+}
+
+/* --- Noticias (administrador) --- */
+VISTAS.noticias = async function () {
+  var N = [], U = [];
+  try { N = await api("/api/noticias"); U = (await api("/api/usuarios")).filter(function (u) { return u.rol !== "Administrador"; }); } catch (e) {}
+  $("vista").innerHTML = "<h2>Noticias</h2>" + '<div class="cj"><div><label>Destinatario</label><select id="nPara"><option value="todos">Todos los contribuyentes</option>' +
+    U.map(function (u) { return '<option value="' + u.id + '">' + esc(u.nombre) + "</option>"; }).join("") + "</select></div>" +
+    '<div><label>Tipo</label><select id="nTipo">' + TIPOS_NOT.map(function (t) { return "<option>" + t + "</option>"; }).join("") + "</select></div>" +
+    '<div style="grid-column:1 / -1"><label>Título</label><input id="nTit"></div><div style="grid-column:1 / -1"><label>Mensaje</label><textarea id="nCue" rows="4"></textarea></div>' +
+    '<div><button class="k" id="nEnv">Enviar noticia</button></div></div><div class="er" id="nErr"></div>' +
+    '<h3>Enviadas</h3><div class="w"><table style="min-width:0"><thead><tr><th>Para</th><th>Título</th><th>Tipo</th><th>Fecha</th><th>Leída</th></tr></thead><tbody>' +
+    (N.map(function (n, i) { return '<tr style="cursor:pointer" data-ni="' + i + '"><td>' + esc(n.para) + "</td><td><b>" + esc(n.titulo) + "</b></td><td>" + esc(n.tipo) + "</td><td>" + esc(fTxt(n.fecha)) + "</td><td>" + (n.leida ? "Sí" : "No") + "</td></tr>"; }).join("") || '<tr><td colspan="5">Aún no has enviado noticias.</td></tr>') + "</tbody></table></div>";
+  $("nEnv").onclick = async function () {
+    try { await api("/api/noticias", "POST", { paraId: $("nPara").value, tipo: $("nTipo").value, titulo: $("nTit").value, cuerpo: $("nCue").value }); VISTAS.noticias(); } catch (e) { $("nErr").textContent = e.message; }
+  };
+  Array.prototype.forEach.call(document.querySelectorAll("[data-ni]"), function (tr) {
+    tr.onclick = function () {
+      var n = N[tr.dataset.ni];
+      modal("Noticia para " + n.para, '<div class="campo"><label>Título</label><input id="neT" value="' + esc(n.titulo) + '"></div><div class="campo"><label>Mensaje</label><textarea id="neC" rows="5">' + esc(n.cuerpo) + '</textarea></div><div class="bar2"><button class="k" id="neG">Guardar cambios</button></div><div class="er" id="neE"></div>' +
+        histHTML((n.historial || []).map(function (x) { return { fecha: x.fecha, txt: x.txt + " (antes: " + (x.antes ? x.antes.titulo : "") + ")" }; })));
+      $("neG").onclick = async function () { try { await api("/api/noticias/" + n.id, "PUT", { titulo: $("neT").value, cuerpo: $("neC").value }); $("modalRoot").innerHTML = ""; VISTAS.noticias(); } catch (e) { $("neE").textContent = e.message; } };
+    };
+  });
+};
+
+/* --- Biblioteca (reemplaza a Resumen) --- */
+VISTAS.biblioteca = async function () {
+  var B = []; try { B = await api("/api/biblioteca"); } catch (e) {}
+  var ORDEN = ["Administración", "Contribuyentes", "Lotes", "Movimientos", "Ganancias", "Gastos", "Reportes", "Trabajadores", "Solicitudes", "Leche", "Animales", "Otros registros"];
+  function dibujar(q) {
+    q = (q || "").toLowerCase(); var g = {};
+    B.forEach(function (x, i) { x._i = i; if ((x.titulo + " " + x.detalle).toLowerCase().indexOf(q) > -1) (g[ORDEN.indexOf(x.cat) > -1 ? x.cat : "Otros registros"] = g[ORDEN.indexOf(x.cat) > -1 ? x.cat : "Otros registros"] || []).push(x); });
+    $("bibL").innerHTML = ORDEN.map(function (c) {
+      var l = (g[c] || []).sort(function (a, b) { return a.titulo.localeCompare(b.titulo, "es"); });
+      return '<details class="detalle-card"' + (q && l.length ? " open" : "") + "><summary><b>" + c + "</b> (" + l.length + ")</summary>" +
+        (l.map(function (x) { return '<div><button class="lk" data-bi="' + x._i + '">' + esc(x.titulo) + '</button> <span class="mut">' + esc(x.detalle) + "</span></div>"; }).join("") || '<p class="mut">Sin registros.</p>') + "</details>";
+    }).join("");
+    Array.prototype.forEach.call($("bibL").querySelectorAll("[data-bi]"), function (b) {
+      b.onclick = function () {
+        var x = B[b.dataset.bi], r = x.ref || {};
+        modal(x.titulo, '<p class="mut">' + esc(x.cat) + " · " + esc(x.fecha || "") + "</p>" + Object.keys(r).filter(function (k) { return k !== "historial"; }).map(function (k) {
+          var v = typeof r[k] === "object" ? JSON.stringify(r[k]) : r[k]; return "<p><b>" + esc(k) + ":</b> " + esc(String(v).slice(0, 400)) + "</p>";
+        }).join("") + histHTML(r.historial));
+      };
+    });
+  }
+  $("vista").innerHTML = '<h2>Biblioteca</h2><div class="bar2"><input id="bibQ" placeholder="Buscar en el archivo"></div><div id="bibL"></div>';
+  $("bibQ").oninput = function () { dibujar(this.value); }; dibujar("");
 };
 
 obtenerUsuarios();

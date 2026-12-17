@@ -26,6 +26,14 @@ function guardar() {
   fs.renameSync(tmp, DB_FILE);
 }
 const nuevoId = () => ++db.seq;
+db.noticias = db.noticias || []; db.actividad = db.actividad || [];
+const registrar = (cat, titulo, detalle, userId) => db.actividad.push({ id: nuevoId(), cat, titulo, detalle: txt(detalle, 500), userId: userId || null, fecha: Date.now() });
+const noticiaPara = (u, tipo, titulo, cuerpo) => db.noticias.push({ id: nuevoId(), paraId: u.id, para: u.nombre, tipo, titulo: txt(titulo), cuerpo: txt(cuerpo, 3000), fecha: Date.now(), leida: false, historial: [] });
+function editar(item, cambios, quien) {
+  const antes = Object.assign({}, item); delete antes.historial;
+  (item.historial = item.historial || []).push({ fecha: Date.now(), txt: "Editado por " + quien, antes: JSON.parse(JSON.stringify(antes)) });
+  Object.assign(item, cambios);
+}
 
 /* Primer arranque: importa los animales del sistema anterior (datos/animales.json) */
 if (!db.importado) {
@@ -103,7 +111,7 @@ function admin(req, res, next) {
   if (req.user.rol !== "Administrador") return res.status(403).json({ error: "Sin permiso" });
   next();
 }
-const publico = (u) => ({ id: u.id, nombre: u.nombre, usuario: u.usuario, rol: u.rol, tema: u.tema, capitalAportado: u.capitalAportado, capitalDisponible: u.capitalDisponible });
+const publico = (u) => ({ id: u.id, nombre: u.nombre, usuario: u.usuario, rol: u.rol, tema: u.tema, capitalAportado: u.capitalAportado, capitalDisponible: u.capitalDisponible, perfil: u.perfil || {} });
 const txt = (v, n) => String(v == null ? "" : v).trim().slice(0, n || 200);
 const monto = (v) => { const n = parseFloat(String(v == null ? "" : v).replace(",", ".")); return n > 0 ? n : 0; };
 
@@ -114,6 +122,15 @@ app.post("/api/login", limitarLogin, (req, res) => {
   if (!u || !verClave(clave, u.hash)) return res.status(401).json({ error: "Usuario o contraseña incorrectos." });
   intentos.delete(req.ip);
   res.json(Object.assign({ token: crearToken(u), usuario_nombre: u.usuario }, publico(u)));
+});
+app.get("/api/perfil", auth, (req, res) => res.json(publico(req.user)));
+app.put("/api/perfil", auth, (req, res) => {
+  const b = req.body || {}, p = req.user.perfil = req.user.perfil || {};
+  ["acento", "fondo"].forEach((k) => { if (/^#[0-9a-fA-F]{6}$/.test(b[k] || "")) p[k] = b[k]; });
+  ["correo", "telefono"].forEach((k) => { if (b[k] !== undefined) p[k] = txt(b[k], 80); });
+  if (b.compacto !== undefined) p.compacto = !!b.compacto;
+  if (txt(b.nombre, 80)) req.user.nombre = txt(b.nombre, 80);
+  guardar(); res.json(publico(req.user));
 });
 app.put("/api/perfil/tema", auth, (req, res) => {
   if (!["verde", "morado"].includes(req.body.tema)) return res.status(400).json({ error: "Tema no válido" });
@@ -167,14 +184,29 @@ app.post("/api/solicitudes", auth, (req, res) => {
   if (!["Retirar", "Abonar"].includes(b.tipo)) return res.status(400).json({ error: "Tipo no válido" });
   if (!m) return res.status(400).json({ error: "Monto no válido" });
   const s = { id: nuevoId(), userId: req.user.id, usuario: req.user.usuario, nombre: req.user.nombre, tipo: b.tipo, monto: m,
-    fecha: txt(b.fecha, 10) || new Date().toISOString().slice(0, 10), motivo: txt(b.motivo), finalidad: txt(b.finalidad), notas: txt(b.notas, 1000) || "—", estado: "pendiente", aviso: "" };
-  db.solicitudes.push(s); guardar(); res.json(s);
+    fecha: txt(b.fecha, 10) || new Date().toISOString().slice(0, 10), motivo: txt(b.motivo), finalidad: txt(b.finalidad), notas: txt(b.notas, 1000) || "—", estado: "pendiente", aviso: "", respuesta: "", historial: [{ fecha: Date.now(), txt: "Solicitud creada" }] };
+  db.solicitudes.push(s); registrar("Solicitudes", "Nueva solicitud de " + s.nombre, s.tipo + " por $" + s.monto, req.user.id); guardar(); res.json(s);
 });
 app.put("/api/solicitudes/:id", auth, admin, (req, res) => {
   const s = db.solicitudes.find((x) => String(x.id) === req.params.id);
   if (!s) return res.status(404).json({ error: "No existe" });
-  if (!["aprobada", "rechazada", "pendiente"].includes(req.body.estado)) return res.status(400).json({ error: "Estado no válido" });
-  s.estado = req.body.estado; s.aviso = txt(req.body.aviso, 300); guardar(); res.json(s);
+  const b = req.body || {}, h = s.historial = s.historial || [];
+  let cambio = false;
+  if (b.estado !== undefined) {
+    if (!["aprobada", "rechazada", "pendiente"].includes(b.estado)) return res.status(400).json({ error: "Estado no válido" });
+    if (b.estado !== s.estado) { h.push({ fecha: Date.now(), txt: "Estado: " + s.estado + " → " + b.estado }); cambio = true; }
+    s.estado = b.estado;
+  }
+  if (b.aviso !== undefined) s.aviso = txt(b.aviso, 300);
+  const r = txt(b.respuesta, 600);
+  if (r) { s.respuesta = r; h.push({ fecha: Date.now(), txt: "Respuesta del administrador: " + r }); cambio = true; }
+  const u = db.usuarios.find((x) => x.id === s.userId);
+  if (cambio && u) {
+    noticiaPara(u, s.tipo === "Retirar" ? "Solicitud de retiro" : "Confirmación de abono", "Tu solicitud de " + s.tipo.toLowerCase() + " está " + s.estado,
+      "Monto: $" + s.monto + "\nFecha: " + s.fecha + "\nEstado: " + s.estado + (s.aviso ? "\n" + s.aviso : "") + (r ? "\nRespuesta: " + r : ""));
+    registrar("Movimientos", s.tipo + " " + s.estado + " · " + s.nombre, "$" + s.monto + " · " + s.fecha, s.userId);
+  }
+  guardar(); res.json(s);
 });
 
 /* ---------- Papelera ---------- */
@@ -263,6 +295,69 @@ app.get("/api/kv/:k", auth, admin, (req, res) => {
 app.put("/api/kv/:k", auth, admin, (req, res) => {
   if (!KV_OK.includes(req.params.k)) return res.status(404).json({ error: "Clave no válida" });
   db.kv[req.params.k] = req.body.valor; guardar(); res.json({ ok: true });
+});
+
+/* ---------- Edición con historial (lotes, liquidaciones, leche) ---------- */
+app.put("/api/lotes/:id", auth, admin, (req, res) => {
+  const l = db.lotes.find((x) => String(x.id) === req.params.id), b = req.body || {};
+  if (!l) return res.status(404).json({ error: "No existe" });
+  editar(l, { lote: txt(b.lote), fecha: txt(b.fecha, 10), tercero: txt(b.tercero), precio: txt(b.precio, 15), tol: txt(b.tol, 8),
+    filas: (Array.isArray(b.filas) ? b.filas : l.filas).slice(0, 2000).map((f) => ({ c: txt(f.c, 30), p: txt(f.p, 12), d: txt(f.d, 60), o: txt(f.o, 200) })),
+    personas: (Array.isArray(b.personas) ? b.personas : l.personas).slice(0, 200).map((p) => ({ n: txt(p.n, 60), m: txt(p.m, 12) })) }, req.user.nombre);
+  registrar("Lotes", "Lote editado: " + (l.lote || l.id), "Edición por " + req.user.nombre, req.user.id);
+  guardar(); res.json(l);
+});
+Object.keys(CAMPOS).forEach((col) => app.put("/api/r/" + col + "/:id", auth, admin, (req, res) => {
+  const r = db[col].find((x) => String(x.id) === req.params.id), b = req.body || {};
+  if (!r) return res.status(404).json({ error: "No existe" });
+  const c = { fecha: txt(b.fecha, 10) || r.fecha }; if (col === "liquidaciones") c.titulo = txt(b.titulo) || r.titulo;
+  CAMPOS[col].forEach((k) => { if (b[k] !== undefined) c[k] = Number(b[k]) || 0; });
+  editar(r, c, req.user.nombre); registrar(col === "leche" ? "Leche" : "Ganancias", "Registro editado: " + (r.titulo || col), "Edición por " + req.user.nombre, req.user.id);
+  guardar(); res.json(r);
+}));
+
+/* ---------- Noticias (privadas por destinatario) ---------- */
+app.get("/api/noticias", auth, (req, res) => {
+  const adm = req.user.rol === "Administrador";
+  res.json(db.noticias.filter((n) => adm || n.paraId === req.user.id).slice().reverse());
+});
+app.post("/api/noticias", auth, admin, (req, res) => {
+  const b = req.body || {}, titulo = txt(b.titulo), cuerpo = txt(b.cuerpo, 3000);
+  if (!titulo || !cuerpo) return res.status(400).json({ error: "Escribe título y mensaje" });
+  const dest = b.paraId === "todos" ? db.usuarios.filter((u) => u.rol !== "Administrador") : db.usuarios.filter((u) => String(u.id) === String(b.paraId));
+  if (!dest.length) return res.status(400).json({ error: "Elige un destinatario" });
+  dest.forEach((u) => noticiaPara(u, txt(b.tipo, 60) || "Nota informativa", titulo, cuerpo));
+  registrar("Reportes", "Noticia enviada: " + titulo, "Para " + dest.map((u) => u.nombre).join(", "), req.user.id);
+  guardar(); res.json({ ok: true, enviadas: dest.length });
+});
+app.put("/api/noticias/:id", auth, (req, res) => {
+  const n = db.noticias.find((x) => String(x.id) === req.params.id);
+  if (!n) return res.status(404).json({ error: "No existe" });
+  if (req.user.rol === "Administrador") {
+    const b = req.body || {};
+    if (txt(b.titulo) && txt(b.cuerpo, 3000)) { editar(n, { titulo: txt(b.titulo), cuerpo: txt(b.cuerpo, 3000), leida: false }, req.user.nombre); registrar("Reportes", "Noticia editada: " + n.titulo, "Para " + n.para, req.user.id); }
+  } else if (n.paraId === req.user.id) n.leida = true;
+  else return res.status(403).json({ error: "Sin permiso" });
+  guardar(); res.json(n);
+});
+
+/* ---------- Biblioteca (archivo histórico) ---------- */
+app.get("/api/biblioteca", auth, admin, (req, res) => {
+  const it = [], add = (cat, titulo, detalle, fecha, ref) => it.push({ cat, titulo: String(titulo || "Sin título"), detalle: String(detalle || ""), fecha: fecha || "", ref });
+  db.lotes.forEach((l) => add("Lotes", l.lote || "Lote sin nombre", l.tipo + " · " + l.fecha, l.fecha, l));
+  db.liquidaciones.forEach((x) => add("Ganancias", x.titulo, "Ganancia $" + x.ganancia, x.fecha, x));
+  db.leche.forEach((x) => add("Leche", "Leche " + x.fecha, x.litros + " L · $" + x.dinero, x.fecha, x));
+  db.solicitudes.forEach((x) => add("Solicitudes", x.nombre + " · " + x.tipo + " $" + x.monto, x.estado, x.fecha, x));
+  db.animales.forEach((a) => add("Animales", "Chapeta " + a.chapeta + (a.nombre ? " · " + a.nombre : ""), a.estado, a.nacimiento, a));
+  db.usuarios.forEach((u) => add(u.rol === "Administrador" ? "Administración" : "Contribuyentes", u.nombre, u.usuario + " · " + u.rol, "", publico(u)));
+  db.noticias.forEach((n) => add("Reportes", n.titulo + " → " + n.para, n.tipo, new Date(n.fecha).toISOString().slice(0, 10), n));
+  db.actividad.forEach((a) => add(a.cat, a.titulo, a.detalle, new Date(a.fecha).toISOString().slice(0, 10), a));
+  const kv = (k, cat, f) => (Array.isArray(db.kv[k]) ? db.kv[k] : []).forEach((x) => { const r = f(x); add(cat, r[0], r[1], r[2], x); });
+  kv("boros_alimentacion_v3", "Gastos", (x) => ["Alimentación " + x.desde + " a " + x.hasta, "Total $" + x.total, x.desde]);
+  kv("boros_compras_v3", "Gastos", (x) => ["Compras semana " + x.semana, x.notas, x.semana]);
+  kv("boros_ventas_v3", "Ganancias", (x) => [(x.modalidad || "Venta") + ": " + x.resumen, "$" + x.total, x.fecha]);
+  kv("boros_reportes_v3", "Reportes", (x) => [x.persona + " — " + x.cantidad, "", x.fecha]);
+  res.json(it);
 });
 
 /* ---------- Chat con BOROS (usa la API de Anthropic) ---------- */
